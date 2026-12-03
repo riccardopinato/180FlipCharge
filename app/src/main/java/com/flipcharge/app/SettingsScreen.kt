@@ -212,7 +212,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "Rotate 180° · " + BuildConfig.VERSION_NAME,
+                            text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
