@@ -23,6 +23,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Checkout pinned Factory Release Kit validator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: riccardopinato/App-Factory-Core
+          ref: cfaf3da71fc90c9ce573025286fbc1a91025df91
+          path: .factory-release-kit
+          persist-credentials: false
+
+      - name: Validate Factory release manifest (structural only)
+        run: python3 .factory-release-kit/release-kit/v1/check_manifest.py release-kit/manifest.json
+
       - name: Setup Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:

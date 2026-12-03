@@ -1,0 +1,32 @@
+# Factory Release Kit v1 — Rotate 180° adoption pilot
+
+This repository declares its release-readiness inputs in manifest.json. The contract, Python structural validator and legal/inventory templates live in riccardopinato/App-Factory-Core at release-kit/v1/ (proposal PR #164).
+
+Status: PILOT / NOT VERIFIED. Nothing in this folder authorizes a Google Play release, legal claim, technical certification or change in existing runtime behavior. The manifest is a declared snapshot of documented app features, not an independently proven Data safety or permissions assessment.
+
+## Reused, not replaced
+
+- Offline in-app Privacy Policy: app/src/main/java/com/flipcharge/app/PrivacyPolicyActivity.kt
+- Public privacy URL: https://rotate180-privacy.vercel.app/ (live content and publisher identity require final review)
+- Privacy/SDK data inventory: docs/PRIVACY_DATA_SAFETY_V081.md (older v0.8.1 source scope; must reconcile with current exact artifact)
+- P0/P1 release checklist: RELEASE_CHECKLIST.md (historical v0.8.1 matrix, not a current all-PASS verdict)
+- Google Play listing draft: store/listings/it-IT.md
+- Signed INTERNAL APK/AAB is not automatically production signing.
+
+Existing PrivacyPolicyActivity, license texts, billing model and Play assets are untouched. No new dependency or app permission is introduced.
+
+## Validate
+
+With a local checkout of App-Factory-Core:
+
+    python3 release-kit/v1/check_manifest.py /path/to/180FlipCharge/release-kit/manifest.json
+
+Optional structural preflight that fails while any applicable release gate remains open:
+
+    python3 release-kit/v1/check_manifest.py /path/to/180FlipCharge/release-kit/manifest.json --require-ready
+
+Core PR: https://github.com/riccardopinato/App-Factory-Core/pull/164
+
+## Remaining hands-on gates
+
+Verify real publisher identity and support channel, up-to-date Privacy Policy and Play Data safety, merged production manifest/SDK behavior and Android-managed backups, foreground-service Play declarations, physical QA, signing/Play App Signing, commercial listing/assets and actual Console receipt. Do not mark any PASS without linked, specific evidence.
