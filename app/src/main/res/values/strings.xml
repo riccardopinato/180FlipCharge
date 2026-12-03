@@ -119,4 +119,6 @@
     <string name="neo_accessibility_dial">Visual rotation status dial</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_description">Learn how permissions, app exclusions and local settings are handled.</string>
+    <string name="legal_support_title">Support &amp; app info</string>
+    <string name="legal_support_description">Open the public GitHub Issues page to request help. Signing in to GitHub may be required; do not post private information.</string>
 </resources>

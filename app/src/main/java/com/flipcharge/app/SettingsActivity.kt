@@ -1,6 +1,7 @@
 package com.flipcharge.app
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -22,6 +23,9 @@ class SettingsActivity : LocalizedActivity() {
                 SettingsScreen(
                     selectedLanguage = selectedLanguage.value,
                     onBack = { finish() },
+                    onOpenSupport = {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppSupport.ISSUES_URL)))
+                    },
                     onOpenPrivacyPolicy = {
                         startActivity(Intent(this, PrivacyPolicyActivity::class.java))
                     },
