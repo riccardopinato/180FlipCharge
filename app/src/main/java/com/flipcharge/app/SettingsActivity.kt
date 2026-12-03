@@ -2,6 +2,7 @@ package com.flipcharge.app
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -24,7 +25,11 @@ class SettingsActivity : LocalizedActivity() {
                     selectedLanguage = selectedLanguage.value,
                     onBack = { finish() },
                     onOpenSupport = {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppSupport.ISSUES_URL)))
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppSupport.ISSUES_URL)))
+                        }.onFailure {
+                            Toast.makeText(this, R.string.legal_support_unavailable, Toast.LENGTH_SHORT).show()
+                        }
                     },
                     onOpenPrivacyPolicy = {
                         startActivity(Intent(this, PrivacyPolicyActivity::class.java))
