@@ -121,4 +121,5 @@
     <string name="privacy_policy_description">Scopri come vengono gestiti i permessi, le eccezioni e le impostazioni locali.</string>
     <string name="legal_support_title">Assistenza e informazioni</string>
     <string name="legal_support_description">Apri le segnalazioni pubbliche su GitHub per chiedere aiuto. Potrebbe servire un account GitHub; non pubblicare dati privati.</string>
+    <string name="legal_support_unavailable">Nessuna app disponibile per aprire il link di assistenza.</string>
 </resources>
