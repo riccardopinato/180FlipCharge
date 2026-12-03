@@ -112,4 +112,5 @@
     <string name="privacy_policy_description">Saiba como são tratados os acessos, as exclusões e as definições locais.</string>
     <string name="legal_support_title">Suporte e informações</string>
     <string name="legal_support_description">Abra o GitHub Issues para pedir ajuda. Pode ser necessária uma conta GitHub; não publique dados privados.</string>
+    <string name="legal_support_unavailable">Nenhum aplicativo disponível para abrir o link de suporte.</string>
 </resources>
