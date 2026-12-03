@@ -112,4 +112,5 @@
     <string name="privacy_policy_description">Informationen zu Berechtigungen, App-Ausnahmen und lokalen Einstellungen.</string>
     <string name="legal_support_title">Hilfe und Informationen</string>
     <string name="legal_support_description">Öffne GitHub Issues, um Hilfe anzufordern. Ein GitHub-Konto kann nötig sein; teile keine privaten Daten.</string>
+    <string name="legal_support_unavailable">Keine App zum Öffnen des Hilfelinks verfügbar.</string>
 </resources>
