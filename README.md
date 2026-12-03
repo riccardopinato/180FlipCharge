@@ -46,3 +46,7 @@ App Factory Core baseline used for this fix: `1b4d39a558bff76d08ea7ccc1ce44d6cdb
 ## Template Notion
 
 [Catalogo di ricerca](docs/TEMPLATE_NOTION/README.md): nessun template assegnato in questa fase.
+
+## Factory Release Kit v1 (pilot)
+
+[Manifest e stato dei gate di pubblicazione](release-kit/README.md): dichiarazioni per-app e verifica strutturale condivisa con App-Factory-Core; **non è una certificazione Play**.
