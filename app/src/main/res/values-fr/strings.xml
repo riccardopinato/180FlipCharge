@@ -112,4 +112,5 @@
     <string name="privacy_policy_description">Consultez la gestion des autorisations, exclusions et réglages locaux.</string>
     <string name="legal_support_title">Assistance et informations</string>
     <string name="legal_support_description">Ouvre les demandes publiques sur GitHub pour obtenir de l’aide. Un compte GitHub peut être nécessaire ; ne publiez pas de données privées.</string>
+    <string name="legal_support_unavailable">Aucune application disponible pour ouvrir le lien d’assistance.</string>
 </resources>
