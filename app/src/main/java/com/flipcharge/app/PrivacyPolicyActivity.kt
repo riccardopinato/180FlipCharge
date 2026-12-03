@@ -83,7 +83,7 @@ class PrivacyPolicyActivity : LocalizedActivity() {
 
     companion object {
         const val PRIVACY_URL = "https://rotate180-privacy.vercel.app/"
-        private const val CONTACT_URL = "https://github.com/riccardopinato/180FlipCharge/issues/new"
+        private const val CONTACT_URL = AppSupport.ISSUES_URL
     }
 }
 
