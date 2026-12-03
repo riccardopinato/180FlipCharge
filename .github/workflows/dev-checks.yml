@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: riccardopinato/App-Factory-Core
-          ref: 9c7461020d139453545da816baf80e455aa31175
+          ref: 81bfa18a016e4647f999a584865697abb145ca07
           path: .factory-release-kit
           persist-credentials: false
 
