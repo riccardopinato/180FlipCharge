@@ -110,4 +110,7 @@
     <string name="neo_accessibility_dial">Indicador visual de rotación</string>
     <string name="privacy_policy_title">Política de privacidad</string>
     <string name="privacy_policy_description">Consulta cómo se utilizan los permisos, las exclusiones y los ajustes locales.</string>
+    <string name="legal_support_title">Ayuda e información</string>
+    <string name="legal_support_description">Abre GitHub Issues para pedir ayuda. Puede ser necesaria una cuenta de GitHub; no publiques información privada.</string>
+    <string name="legal_support_unavailable">No hay ninguna aplicación disponible para abrir el enlace de ayuda.</string>
 </resources>

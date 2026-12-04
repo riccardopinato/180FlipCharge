@@ -41,6 +41,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onLanguageSelected: (String) -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
+    onOpenSupport: () -> Unit,
 ) {
     val choices = listOf(
         LanguageChoice(AppLocaleManager.SYSTEM_LANGUAGE, stringResource(R.string.language_system)),
@@ -188,6 +189,33 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.titleLarge,
                             )
                         }
+                    }
+                }
+            }
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .clickable(onClick = onOpenSupport),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.legal_support_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.legal_support_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
