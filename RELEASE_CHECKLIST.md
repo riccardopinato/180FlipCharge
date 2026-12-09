@@ -1,5 +1,8 @@
 # Rotate 180° — Release readiness matrix (v0.8.1)
 
+> **Attenzione: questo audit è storico.** Il `main@7de721f33b3013d19c48d20ee719988f232a90c8` successivo dichiara `versionName 0.8.3` / `versionCode 13` e include codice/guard statico per bloccare i claim di rotazione 90°/270°, verificato in `scripts/verify_release_readiness.py`. Le righe FAIL sui messaggi e README descrivono il vecchio audit v0.8.1, **non** una nuova prova fisica o certificazione del 0.8.3. Restano necessari una release candidata esatta, QA device, Play Store, Privacy URL e FGS acceptance.
+
+
 **Audited:** 2026-11-12 · Source `riccardopinato/180FlipCharge@6836c61571c90a0726a3b21ca00e31b492100088` · Package `com.flipcharge.app` · `versionCode=11`.
 
 **Status: NO-GO for production.** This is a test/evidence plan, **not** a claim that tests or Play review have passed.

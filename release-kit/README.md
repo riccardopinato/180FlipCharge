@@ -30,3 +30,7 @@ Core PR: https://github.com/riccardopinato/App-Factory-Core/pull/164
 ## Remaining hands-on gates
 
 Verify real publisher identity and support channel, up-to-date Privacy Policy and Play Data safety, merged production manifest/SDK behavior and Android-managed backups, foreground-service Play declarations, physical QA, signing/Play App Signing, commercial listing/assets and actual Console receipt. Do not mark any PASS without linked, specific evidence.
+
+## Source reconciliation 09/12/2026
+
+Il main `7de721f33b3013d19c48d20ee719988f232a90c8` dichiara **v0.8.3 / code 13** e comprende la PrivacyPolicyActivity accessibile dalle Impostazioni con URL HTTPS dichiarato. Il vecchio `RELEASE_CHECKLIST.md` è riferito a v0.8.1: gli errori testuali di quella versione non sono automaticamente applicabili al codice 0.8.3, ma i gate fisici/Console restano aperti. URL privacy `https://rotate180-privacy.vercel.app/` da verificare indipendentemente prima di cambiare stato, incluso il publisher e i contatti effettivi. Nessun PASS aggiunto.
