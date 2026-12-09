@@ -25,7 +25,7 @@
 4. Determine whether local app inventory/Usage Access requires additional in-app prominent disclosure; verify the current usage-access screen meets clarity criteria.
 5. Record retention and deletion: does uninstalling clear local data? What is restored by system backup?
 6. Write a public HTML privacy policy naming app and developer; use an actual owned support contact. Include permission purposes and platform-managed backup where relevant.
-7. Publish that policy and add **in-app access** (likely Settings, not currently present) and Play Console URL.
+7. A later source version (v0.8.3) now contains `PrivacyPolicyActivity.kt` with offline policy copy, a Settings link and an external HTTPS URL. Independently validate the published URL, developer identity, current wording and real-device navigation before Play Console.
 8. Complete the Data Safety form honestly; do not claim "no data collected/shared" until runtime SDK/data-flow review supports it.
 9. Independently check whether installed app inventory is a special category in the Play Console questionnaire and disclose appropriately.
 
@@ -44,3 +44,7 @@ Official:
 - Effective date, update history, contact and changes.
 
 Do not invent contact email, tax identifier, cloud storage, or audience.
+
+## Source update — 09/12/2026 (not a Play verification)
+
+The 0.8.1 matrix above is retained for historical evidence, but checked-in `app/build.gradle.kts` on `main@7de721f33b3013d19c48d20ee719988f232a90c8` now declares **0.8.3 / versionCode 13**. The Settings -> Privacy Policy Activity, English/Italian offline notice, launcher contract and external URL source already exist, and the static checker asserts that. **The page's public HTTPS reachability and real Google Play acceptance are still NOT VERIFIED.** Android system backup remains enabled and must be disclosed in the final data-safety answers. The latest Play FGS `specialUse` declaration and video remain pending.
