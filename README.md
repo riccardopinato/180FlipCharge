@@ -34,7 +34,7 @@ GitHub Actions is the canonical build path. `Development checks` validates test/
 
 - Production remains **NO-GO** until device QA and Play Console review.
 - **Privacy Policy in-app**: Settings → Privacy Policy opens a dedicated offline native Compose screen (IT/EN), with optional online version and contact; [public policy](https://rotate180-privacy.vercel.app/) remains available for Play. Publisher legal identity/contact pending final verification.
-- [48-item audit checklist](RELEASE_CHECKLIST.md) and [test runbook](docs/PREPUBLICATION_AUDIT_V081_2026-11-12.md).
+- [48-item historical audit checklist and current evidence delta](RELEASE_CHECKLIST.md) and [test runbook](docs/PREPUBLICATION_AUDIT_V081_2026-11-12.md).
 - The Auto 180° orientation engine supports **upright 0° and reverse portrait 180° only**; never promises landscape modes.
 - [Store listing drafts](store/listings/) and [ASO asset plan](store/ASSETS_SPEC.md) — not Play-approved.
 

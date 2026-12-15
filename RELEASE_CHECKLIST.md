@@ -106,3 +106,8 @@ Privacy/data-handling inventory: [Privacy & Data Safety](docs/PRIVACY_DATA_SAFET
 - Target API levels: https://support.google.com/googleplay/android-developer/answer/11926878
 - Closed test eligibility: https://support.google.com/googleplay/android-developer/answer/14151465
 - Play App Signing: https://developer.android.com/studio/publish/app-signing
+
+## Quick Launch — 2026-12-15 source evidence delta
+
+Factory baseline: `App-Factory-Core@d6b081c3ba374a580bd25248e6e9efe72f5a318f` (v27 ACTIVE / Golden Index v32).
+Observed source `da0ea13eda1c180fe1f553300e200501708232b1`: Gradle/README agree on 0.8.3 / versionCode 13. [Development checks PASS](https://github.com/riccardopinato/180FlipCharge/actions/runs/48968848430) on this source; signed-release workflow was skipped, not failed or passed. Historical v0.8.1 failures and 48 IDs above are preserved as history, not current-device findings. Current documentation restricts automatic rotation to 0/180 portrait; the previous static guard is not a physical acceptance receipt. Existing public privacy URL and in-app entry are declared, not independently verified here. Remaining gates: immutable signed candidate and identity, DEV/EXTRA physical matrix (OEM, reboot, permissions, charging, tile, exceptions, update), FGS specialUse and Usage Access declarations, privacy/support/Data Safety, listing/assets and owner Play decision. No permission, runtime, signing or gate-status changes; production remains NO-GO.
