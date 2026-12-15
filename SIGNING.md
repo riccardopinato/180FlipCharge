@@ -17,4 +17,4 @@ Required GitHub Actions secrets:
 
 The private `.jks`, its base64 representation and passwords must never be committed.
 
-A signed release is accepted only when CI verifies that the APK signer fingerprint matches the expected fingerprint above.
+A new signed INTERNAL release is accepted only when CI verifies the APK signer and independently verifies the AAB JAR signature and certificate fingerprint against the expected identity above. Artifact hashes and both certificate fingerprints must be retained. No Play App Signing or physical-update acceptance is implied by these checks.
