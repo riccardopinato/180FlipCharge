@@ -106,12 +106,25 @@ jobs:
             exit 1
           fi
 
+          # Validate the AAB independently; APK signer alone is not AAB evidence.
+          jarsigner -verify "$AAB" | tee /tmp/rotate-aab-verify.txt
+          grep -q '^jar verified\.' /tmp/rotate-aab-verify.txt
+          keytool -printcert -jarfile "$AAB" > /tmp/rotate-aab-cert.txt
+          AAB_CERT="$(sed -n 's/.*SHA256: *//p' /tmp/rotate-aab-cert.txt | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')"
+          test -n "$AAB_CERT"
+          if [ "$AAB_CERT" != "$EXPECTED" ]; then
+            echo "::error::AAB signing fingerprint mismatch"
+            exit 1
+          fi
+
           mkdir -p release-artifacts
           cp "$APK" release-artifacts/Rotate-180-v0.8.3-internal.apk
           cp "$AAB" release-artifacts/Rotate-180-v0.8.3-internal.aab
           sha256sum release-artifacts/*.apk release-artifacts/*.aab > release-artifacts/SHA256SUMS.txt
           printf 'source_sha=%s\nworkflow_run=%s\ncertificate_sha256=%s\n' \
             "$GITHUB_SHA" "$GITHUB_RUN_ID" "$EXPECTED" > release-artifacts/RELEASE_EVIDENCE.txt
+          printf 'apk_certificate_sha256=%s\naab_certificate_sha256=%s\nartifact_scope=INTERNAL_NOT_PLAY_UPLOADED\n' \
+            "$ACTUAL" "$AAB_CERT" >> release-artifacts/RELEASE_EVIDENCE.txt
 
       - name: Upload signed APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
