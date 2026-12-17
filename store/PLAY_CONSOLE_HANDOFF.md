@@ -1,28 +1,21 @@
-# Play Console handoff — Rotate 180° (NOT SUBMITTED)
+# Play Console handoff — Rotate 180° (draft; no submission)
 
-**Candidate:** v0.8.2 / versionCode 12 · package `com.flipcharge.app` · paid app proposal €4.99.
-**Current state:** no authenticated evidence that the app exists in the developer's private Play Console.
-**No screenshot, setting, review or price is claimed completed.**
+**Source RC:** `0f718f20e302a96a55a775434bf31ab083113d3d`, `com.flipcharge.app`, version `0.8.3` / code `13`, min API 26, target API 36. Paid upfront €4.99 is the repository proposal; no ads, IAP, UMP or accounts. No Console access, activation or submission was performed.
 
-## Suggested Console submission sequence
-1. Verify developer account identity, payments eligibility, Play Console access, and whether 12 testers / 14 days apply.
-2. Create app as **paid** if this is the intended model; verify pricing, territories and payment profile. Changing a published free app to paid is not available in place.
-3. Select Play App Signing, confirm *upload certificate* vs *Google app signing certificate*. Source signing is internal; do not assume it matches the distributed certificate.
-4. Upload exact signed AAB produced from v0.8.2 once exact-artifact CI has passed (not the older v0.8.1).
-5. App content: foreground service `specialUse`, user impact if delayed/interrupted, real demonstration video, usage access explanation, app access, ads declaration, content rating, target audience, Data Safety, Privacy Policy URL.
-6. Privacy URL: https://rotate180-privacy.vercel.app/ — currently published and accessible but developer's definitive legal identity/contact must be reviewed before public distribution. The same link appears inside Settings in candidate v0.8.2.
-7. Main store listing: `store/listings/{en-US,it-IT,es-ES,fr-FR,pt-PT,de-DE}.md` — text prepared; each still requires human language and claim review.
-8. Upload authentic store icon, feature graphic and *real-device* screenshots per `store/ASSETS_SPEC.md`.
-9. Internal Testing: upload, install from Play and test cert/updates, device compatibility and FGS permissions.
-10. Closed Testing and production access if required for the developer account; do not invent Play acceptance before Console receipt.
-11. Only after all P0/P1 tests in release checklist pass, request production.
+## Exact artifact boundary
+- [Current source CI](https://github.com/riccardopinato/180FlipCharge/actions/runs/49549716219) builds unsigned APK/AAB and checks unit tests, lint, R8/size, merged permissions, runtime dependencies and DEX; evidence is for this source, not a distributable candidate.
+- [Historical signed v0.8.3](https://github.com/riccardopinato/180FlipCharge/actions/runs/43311222983) is from `05bc1e2a13f37563ec1ee52874855a8b52d168b1`; its [existing public prerelease](https://github.com/riccardopinato/180FlipCharge/releases/tag/v0.8.3-apk-test) records APK SHA-256 `d2d4bafeb869a0bd5fa45095293111ae37da851dc066f4d6bb9da64498fdbcc4`. This is already issued code 13, **not** today's signed source or a Play upload. Keep the approved INTERNAL identity; for an installable newer candidate agree an unused higher versionCode after checking Console/device history. Do not overwrite an existing release or advise uninstalling. Compare signing certificates before any update; distinguish upload certificate from Google-distributed app certificate.
 
-## Details requiring human/Console evidence
-- Exact developer/publisher public name and privacy support contact.
-- Definitive payment profile, country availability, pricing and refund information.
-- Whether package name has been reserved in Play Console.
-- Legal/privacy review and Data Safety declaration based on actual release artifact.
-- FGS specialUse approval, submitted video and outcome.
-- Any required tester opt-ins/14-day continuous period.
-- Signing certificate fingerprints and Play-distributed install test.
-- Signed AAB digest, Google Play build receipt and tracks/releases.
+## Console-ready drafts (not approvals)
+- Listing copy: six prepared [locales](listings/) with supporting actual app behavior: only portrait 0°↔180°, optional Usage Access; no universal OEM claim. Candidate [512×512 icon](assets/c07-icon-candidate.png) and [1024×500 feature graphic](assets/c07-feature-candidate.png). The graphic is an illustration, not a screenshot. Authentic device captures remain required under [asset spec](ASSETS_SPEC.md). No published rating or category decision; select Tools, complete actual IARC questions, confirm target audience and app access; no account required.
+- [Public HTTPS privacy](https://rotate180-privacy.vercel.app/) reachable at preparation, names app/package and links the support issue form; the developer must confirm public identity and privacy/support channel before approval. Settings includes offline IT/EN privacy text. Do not paste logs or private installed-app inventory into a public issue.
+- Data Safety: source has no INTERNET, advertising, analytics, sign-in or billing SDK. Usage Access reads foreground app for optional exceptions; launchable apps are listed on device; exclusions, app settings and health status may persist locally. `allowBackup=true`: explicitly disclose Android-managed backup; do not infer backup behavior from no INTERNET permission. Draft answer for **app-controlled** collection/sharing: none established in source; before submitting, cross-check actual release merged manifest/SDKs, on-device transfer observations and platform backup/exemptions in the live form. Account-deletion journey is not applicable because no account creation; local settings may be removed via OS Clear storage only if the device owner wants deletion (not a QA or upgrade step).
+- FGS answer: `specialUse` provides user-enabled continuous reverse portrait while using other apps, including while charging. Deferral breaks immediate orientation; ongoing notification and STOP provide visible control. Overlay applies rotation, optional Usage Access powers exceptions, notifications expose service controls, boot receiver attempts to restore previously opted-in modes subject to Android/OEM. Attach a real demo; [storyboard and limits](../docs/PLAY_FGS_DECLARATION_V081.md). A declared manifest type is not review approval.
+- Release notes IT: «Controlla il ritratto capovolto a 180°, anche durante la ricarica. Comando rapido, eccezioni facoltative e informativa privacy nelle impostazioni.» EN: “Control 180° reverse portrait, including while charging. Quick Settings, optional app exclusions, and an in-app privacy notice.”
+
+## One owner session before any Store submission
+1. Confirm legal publisher/contact, paid-account setup, package ownership, whether closed testing (12 continuously opted-in testers for 14 days on eligible personal accounts) applies, and authorize/select exact signed QA candidate with verified update continuity. No install requested until signer and version provenance match.
+2. On Redmi and a second OEM if available, record Android/model/source/artifact/signer. Test offline onboarding, deny/grant/revoke overlay and optional Usage Access, 0°↔180° without forced landscape, quick tile, charger disconnect, STOP, reboot/screen-off/battery saver, font scaling and six locales. Test update in place without resetting existing settings. Record failures/OEM differences. Capture real screens and one FGS demo in the same session, redacting app inventory.
+3. Reconcile report with the exact signed AAB. Only then enter privacy / Data Safety / Ads / IARC / FGS and assets, choose paid pricing/regions and request track/testing authorization. No production submission until gates close.
+
+Official: [target API](https://support.google.com/googleplay/android-developer/answer/11926878), [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756), [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469), [FGS](https://support.google.com/googleplay/android-developer/answer/13392821), [assets](https://support.google.com/googleplay/android-developer/answer/9866151), [testing](https://support.google.com/googleplay/android-developer/answer/14151465).
