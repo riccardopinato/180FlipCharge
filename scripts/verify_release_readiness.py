@@ -64,8 +64,21 @@ for locale in ("en-US", "it-IT", "es-ES", "fr-FR", "pt-PT", "de-DE"):
     require(short is not None and len(short.group(1)) <= 80, f"{locale}: short desc invalid")
     require(title is not None and len(title.group(1)) <= 30, f"{locale}: title invalid")
 
+# These are source candidates only: PNG layout is not Store or artwork approval.
+def check_store_png(filename, width, height, color_type, limit=None):
+    raw = (ROOT / "store/assets" / filename).read_bytes()
+    header = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+              + width.to_bytes(4, "big") + height.to_bytes(4, "big")
+              + bytes([8, color_type]))
+    require(raw.startswith(header), f"{filename}: unexpected PNG dimensions/depth/color type")
+    if limit is not None:
+        require(len(raw) <= limit, f"{filename}: exceeds size limit")
+
+check_store_png("c07-icon-candidate.png", 512, 512, 6, 1024 * 1024)  # RGBA
+check_store_png("c07-feature-candidate.png", 1024, 500, 2)  # RGB, no alpha
+
 if failures:
     for item in failures:
         print("::error::" + item)
     sys.exit(1)
-print("Release-readiness static checks PASS: 6 locale XML, 6 store listing drafts, 0/180-only, privacy link and signed artifact identity.")
+print("Release-readiness static checks PASS: 6 locale XML, 6 store listing drafts, 2 Store PNG headers, 0/180-only, privacy link and signed artifact identity.")
