@@ -1,28 +1,108 @@
-# Play Console handoff — Rotate 180° (NOT SUBMITTED)
+# Play Console handoff — Rotate 180° (draft; no submission)
 
-**Candidate:** v0.8.2 / versionCode 12 · package `com.flipcharge.app` · paid app proposal €4.99.
-**Current state:** no authenticated evidence that the app exists in the developer's private Play Console.
-**No screenshot, setting, review or price is claimed completed.**
+**Source RC:** `0f718f20e302a96a55a775434bf31ab083113d3d`, `com.flipcharge.app`, version `0.8.3` / code `13`, min API 26, target API 36. Paid upfront €4.99 is the repository proposal; no ads, IAP, UMP or accounts. No Console access, activation or submission was performed.
 
-## Suggested Console submission sequence
-1. Verify developer account identity, payments eligibility, Play Console access, and whether 12 testers / 14 days apply.
-2. Create app as **paid** if this is the intended model; verify pricing, territories and payment profile. Changing a published free app to paid is not available in place.
-3. Select Play App Signing, confirm *upload certificate* vs *Google app signing certificate*. Source signing is internal; do not assume it matches the distributed certificate.
-4. Upload exact signed AAB produced from v0.8.2 once exact-artifact CI has passed (not the older v0.8.1).
-5. App content: foreground service `specialUse`, user impact if delayed/interrupted, real demonstration video, usage access explanation, app access, ads declaration, content rating, target audience, Data Safety, Privacy Policy URL.
-6. Privacy URL: https://rotate180-privacy.vercel.app/ — currently published and accessible but developer's definitive legal identity/contact must be reviewed before public distribution. The same link appears inside Settings in candidate v0.8.2.
-7. Main store listing: `store/listings/{en-US,it-IT,es-ES,fr-FR,pt-PT,de-DE}.md` — text prepared; each still requires human language and claim review.
-8. Upload authentic store icon, feature graphic and *real-device* screenshots per `store/ASSETS_SPEC.md`.
-9. Internal Testing: upload, install from Play and test cert/updates, device compatibility and FGS permissions.
-10. Closed Testing and production access if required for the developer account; do not invent Play acceptance before Console receipt.
-11. Only after all P0/P1 tests in release checklist pass, request production.
+## Exact artifact boundary
+- [Current source CI](https://github.com/riccardopinato/180FlipCharge/actions/runs/49549716219) builds unsigned APK/AAB and checks unit tests, lint, R8/size, merged permissions, runtime dependencies and DEX; evidence is for this source, not a distributable candidate.
+- [Historical signed v0.8.3](https://github.com/riccardopinato/180FlipCharge/actions/runs/43311222983) is from `05bc1e2a13f37563ec1ee52874855a8b52d168b1`; its [existing public prerelease](https://github.com/riccardopinato/180FlipCharge/releases/tag/v0.8.3-apk-test) records APK SHA-256 `d2d4bafeb869a0bd5fa45095293111ae37da851dc066f4d6bb9da64498fdbcc4`. This is already issued code 13, **not** today's signed source or a Play upload. Keep the approved INTERNAL identity; for an installable newer candidate agree an unused higher versionCode after checking Console/device history. Do not overwrite an existing release or advise uninstalling. Compare signing certificates before any update; distinguish upload certificate from Google-distributed app certificate.
 
-## Details requiring human/Console evidence
-- Exact developer/publisher public name and privacy support contact.
-- Definitive payment profile, country availability, pricing and refund information.
-- Whether package name has been reserved in Play Console.
-- Legal/privacy review and Data Safety declaration based on actual release artifact.
-- FGS specialUse approval, submitted video and outcome.
-- Any required tester opt-ins/14-day continuous period.
-- Signing certificate fingerprints and Play-distributed install test.
-- Signed AAB digest, Google Play build receipt and tracks/releases.
+### Independent provenance check (Cycle 08)
+The existing [APK asset](https://github.com/riccardopinato/180FlipCharge/releases/download/v0.8.3-apk-test/Rotate-180-v0.8.3-internal.apk) is 1,181,087 bytes. Its recomputed SHA-256 above matches [SHA256SUMS](https://github.com/riccardopinato/180FlipCharge/releases/download/v0.8.3-apk-test/SHA256SUMS.txt). The APK v2 signing block contained a signer with certificate SHA-256 `1d4be8f08662b151779c5495288d8d8d168231fcfd27044e33b3746ec1c17948`, matching [SIGNING.md](../SIGNING.md) and [the run receipt](https://github.com/riccardopinato/180FlipCharge/releases/download/v0.8.3-apk-test/RELEASE_EVIDENCE.txt). Verified the embedded public key against the certificate, RSA PKCS#1 v1.5 / SHA-512 signature over signed data, and APK v2 chunked content digest. To independently reproduce: compare `sha256sum` and `apksigner verify --verbose --print-certs` on these bytes. This is not a device test. The old AAB SHA-256 `cfe6d92b35cc54ec49a486b50cc1d366d1310bb840a13b4f1c6c290f45cd70ee` is receipt-only, not a separately verified bundle.
+
+## Console-ready drafts (not approvals)
+- Listing copy: six prepared [locales](listings/) with supporting actual app behavior: only portrait 0°↔180°, optional Usage Access; no universal OEM claim. Candidate [512×512 icon](assets/c07-icon-candidate.png) and [1024×500 feature graphic](assets/c07-feature-candidate.png). The graphic is an illustration, not a screenshot. Authentic device captures remain required under [asset spec](ASSETS_SPEC.md). No published rating or category decision; select Tools, complete actual IARC questions, confirm target audience and app access; no account required.
+- [Public HTTPS privacy](https://rotate180-privacy.vercel.app/) returned HTTP 200, 9,293 bytes, SHA-256 `4f936d7fe7b89f84c9a700f374b9fef14321b7f02a3021d40e56877079bd792a` (byte-identical to [the audited source](../docs/privacy/index.html)), names app/package and links the support issue form; the developer must confirm public identity and privacy/support channel before approval. Settings includes offline IT/EN privacy text. Do not paste logs or private installed-app inventory into a public issue.
+- Data Safety: source has no INTERNET, advertising, analytics, sign-in or billing SDK. Usage Access reads foreground app for optional exceptions; launchable apps are listed on device; exclusions, app settings and health status may persist locally. `allowBackup=true`: explicitly disclose Android-managed backup; do not infer backup behavior from no INTERNET permission. Draft answer for **app-controlled** collection/sharing: none established in source; before submitting, cross-check actual release merged manifest/SDKs, on-device transfer observations and platform backup/exemptions in the live form. Account-deletion journey is not applicable because no account creation; local settings may be removed via OS Clear storage only if the device owner wants deletion (not a QA or upgrade step).
+- FGS answer: `specialUse` provides user-enabled continuous reverse portrait while using other apps, including while charging. Deferral breaks immediate orientation; the ongoing notification provides STOP when notifications are visible. Do not rely on notification visibility after denial; verify in-app stop and system controls separately. Overlay applies rotation, optional Usage Access powers exceptions, notifications expose service controls, boot receiver attempts to restore previously opted-in modes subject to Android/OEM. Attach a real demo; [storyboard and limits](../docs/PLAY_FGS_DECLARATION_V081.md). A declared manifest type is not review approval.
+- Release notes IT: «Controlla il ritratto capovolto a 180°, anche durante la ricarica. Comando rapido, eccezioni facoltative e informativa privacy nelle impostazioni.» EN: “Control 180° reverse portrait, including while charging. Quick Settings, optional app exclusions, and an in-app privacy notice.”
+
+- ES: Controla la orientación vertical invertida a 180°, también durante la carga. Incluye un botón en los ajustes rápidos, exclusiones opcionales y un aviso de privacidad en la aplicación.
+- DE: Drehen Sie das Display im Hochformat um 180°, auch beim Laden. Mit Kachel in den Schnelleinstellungen, optionalen App-Ausnahmen und Datenschutzhinweisen in der App.
+- FR: Retournez l’écran à 180° en mode portrait, même pendant la charge. Profitez du raccourci dans les réglages rapides, des exceptions facultatives et des informations sur la confidentialité dans l’application.
+- PT: Rode o ecrã 180° na vertical, mesmo durante o carregamento. Inclui um atalho nas Definições rápidas, exclusões opcionais e um aviso de privacidade na aplicação.
+
+### Review evidence and limits
+- [Manifest](../app/src/main/AndroidManifest.xml): six declared permissions. The [orientation service](../app/src/main/java/com/flipcharge/app/ReversePortraitService.kt) uses a 1×1 non-touchable, non-focusable application overlay; no Accessibility service, screen capture or full app-inventory permission is declared. Demonstrate user action, denial and revocation without blocking the rest of the app.
+- [Foreground tracking](../app/src/main/java/com/flipcharge/app/ForegroundAppTracker.kt) uses UsageStats events and, if necessary, the most recently used package in a 24 h fallback. The service schedules checks at 2 s intervals while active with the screen on, exclusions and access. Revoke mid-session, check no further usage reads, re-grant access, and verify switching apps after screen-off/restart. [Android can return null before user unlock](https://developer.android.com/reference/android/app/usage/UsageStatsManager); the receiver is not direct-boot aware. No reproducible locked-user crash established by static review.
+- [Boot and app replacement](../app/src/main/java/com/flipcharge/app/BootReceiver.kt) restore only if a mode needs service. [Startup rejection](../app/src/main/java/com/flipcharge/app/RotationController.kt) is recorded, not proof of automatic recovery. Demonstrate interruption, restart and STOP on the candidate. Confirm denied-notification behavior against [Android guidance](https://developer.android.com/develop/ui/views/notifications/notification-permission).
+- [Paid testing](https://support.google.com/googleplay/android-developer/answer/9845334): internal Play testing is free to testers; closed/open testers normally need to buy the paid app. Confirm eligibility and a no-spend path before invitations. Do not make it free as a workaround; [a free app cannot later become paid under the same package](https://support.google.com/googleplay/android-developer/answer/6334373).
+
+## One owner session before any Store submission
+1. Confirm legal publisher/contact, paid-account setup, package ownership, whether closed testing (12 continuously opted-in testers for 14 days on eligible personal accounts) applies, and authorize/select exact signed QA candidate with verified update continuity. No install requested until signer and version provenance match.
+2. On Redmi and a second OEM if available, record Android/model/source/artifact/signer. Test offline onboarding, deny/grant/revoke overlay and optional Usage Access, 0°↔180° without forced landscape, quick tile, charger disconnect, STOP, reboot/screen-off/battery saver, font scaling and six locales. Test update in place without resetting existing settings. Record failures/OEM differences. Capture real screens and one FGS demo in the same session, redacting app inventory.
+3. Reconcile report with the exact signed AAB. Only then enter privacy / Data Safety / Ads / IARC / FGS and assets, choose paid pricing/regions and request track/testing authorization. No production submission until gates close.
+
+Official: [target API](https://support.google.com/googleplay/android-developer/answer/11926878), [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756), [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469), [FGS](https://support.google.com/googleplay/android-developer/answer/13392821), [assets](https://support.google.com/googleplay/android-developer/answer/9866151), [testing](https://support.google.com/googleplay/android-developer/answer/14151465).
+
+## Approval bundle for the next INTERNAL build (not granted here)
+1. Merge #28 only after source review and required checks; keep the merge message free of signing/publication triggers. Ordinary pushes to main run Development checks; the signed-build and direct-APK jobs require explicit dispatch or their respective message markers. No automatic Store upload.
+2. Confirm highest issued/reserved Android versionCode across all tracks, drafts, historical APKs and supported devices, plus installed package and signing certificate. Approve an unused code higher than all of these and the proposed version name. Never infer availability from GitHub alone. If a Google-signed install has a different signer without verified lineage, stop: do not sideload over it.
+3. Only after approval, prepare the synchronized change below on a reviewed branch. Preserve historical release URLs, evidence, and the pinned direct-publish workflow; no keys, application ID or distribution changes. Re-run Development checks on the exact new SHA and compare the release manifest, dependencies, sizes, DEX and claim guard.
+4. Separately authorize one [Build signed release](../.github/workflows/build-signed-release.yml) manual dispatch on the approved ref using only the existing INTERNAL identity. Confirm exact run SHA before accepting APK/AAB, independently check both signatures and package/code, retain hashes and run evidence before artifact expiry. If credentials or signer are missing/mismatched, stop; no fallback key. No direct-publish workflow, device installation or Play upload is part of this approval.
+
+<details>
+<summary>Unapplied version preview: 0.8.4 / 14 only if 14 is free and higher than every issued code</summary>
+
+This is a proposal, not a reservation. Recompute the patch if the code or source changes. The active source remains 0.8.3 / 13.
+
+```diff
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -23,6 +23,6 @@
+         minSdk = 26
+         targetSdk = 36
+-        versionCode = 13
+-        versionName = "0.8.3"
++        versionCode = 14
++        versionName = "0.8.4"
+     }
+ 
+--- a/README.md
++++ b/README.md
+@@ -7,5 +7,5 @@
+ - Display name: `Rotate 180°`
+ - Legacy package identity: `com.flipcharge.app`
+-- Version: `0.8.3` (`versionCode 13`)
++- Version: `0.8.4` (`versionCode 14`)
+ - Native Kotlin + Jetpack Compose
+ - Android `minSdk 26`, `targetSdk 36`
+--- a/.github/workflows/build-signed-release.yml
++++ b/.github/workflows/build-signed-release.yml
+@@ -119,6 +119,6 @@
+ 
+           mkdir -p release-artifacts
+-          cp "$APK" release-artifacts/Rotate-180-v0.8.3-internal.apk
+-          cp "$AAB" release-artifacts/Rotate-180-v0.8.3-internal.aab
++          cp "$APK" release-artifacts/Rotate-180-v0.8.4-internal.apk
++          cp "$AAB" release-artifacts/Rotate-180-v0.8.4-internal.aab
+           sha256sum release-artifacts/*.apk release-artifacts/*.aab > release-artifacts/SHA256SUMS.txt
+           printf 'source_sha=%s\nworkflow_run=%s\ncertificate_sha256=%s\n' \
+@@ -131,5 +131,5 @@
+         with:
+           name: Rotate-180-signed-apk
+-          path: release-artifacts/Rotate-180-v0.8.3-internal.apk
++          path: release-artifacts/Rotate-180-v0.8.4-internal.apk
+           if-no-files-found: error
+           retention-days: 30
+@@ -139,5 +139,5 @@
+         with:
+           name: Rotate-180-signed-aab
+-          path: release-artifacts/Rotate-180-v0.8.3-internal.aab
++          path: release-artifacts/Rotate-180-v0.8.4-internal.aab
+           if-no-files-found: error
+           retention-days: 30
+--- a/scripts/verify_release_readiness.py
++++ b/scripts/verify_release_readiness.py
+@@ -23,7 +23,7 @@
+ 
+ require('applicationId = "com.flipcharge.app"' in gradle, "Package changed")
+-require("versionCode = 13" in gradle and 'versionName = "0.8.3"' in gradle, "Version mismatch")
+-require("0.8.3" in readme and "versionCode 13" in readme, "README stale version")
+-require("Rotate-180-v0.8.3-internal.apk" in signed and "Rotate-180-v0.8.3-internal.aab" in signed, "Release artifact labels stale")
++require("versionCode = 14" in gradle and 'versionName = "0.8.4"' in gradle, "Version mismatch")
++require("0.8.4" in readme and "versionCode 14" in readme, "README stale version")
++require("Rotate-180-v0.8.4-internal.apk" in signed and "Rotate-180-v0.8.4-internal.aab" in signed, "Release artifact labels stale")
+ require('jarsigner -verify "$AAB"' in signed and 'keytool -printcert -jarfile "$AAB"' in signed, "Independent AAB signature check missing")
+ require('if [ "$AAB_CERT" != "$EXPECTED" ]' in signed and 'aab_certificate_sha256=' in signed, "AAB signer evidence missing")
+```
+</details>
