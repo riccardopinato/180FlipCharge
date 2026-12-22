@@ -41,6 +41,13 @@ android {
         localeFilters += listOf("en", "it", "es", "fr", "pt", "de")
     }
 
+    // The in-app language picker must work offline after a Play split install.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = false
