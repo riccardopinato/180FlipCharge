@@ -22,6 +22,16 @@ engine = (ROOT / "app/src/main/java/com/flipcharge/app/RotationOrientationEngine
 policy = (ROOT / "docs/privacy/index.html").read_text()
 
 require('applicationId = "com.flipcharge.app"' in gradle, "Package changed")
+# Local manual language changes must not depend on downloading a Play language split.
+# Kotlin permits nested block comments; a commented-out bundle block is not evidence.
+gradle_active = gradle
+while True:
+    without_block_comments = re.sub(r"/\*(?:(?!/\*|\*/)[\s\S])*\*/", "", gradle_active)
+    if without_block_comments == gradle_active:
+        break
+    gradle_active = without_block_comments
+gradle_active = re.sub(r"//[^\n]*", "", gradle_active)
+require("/*" not in gradle_active and re.search(r"(?m)^\s*bundle\s*\{\s*language\s*\{\s*enableSplit\s*=\s*false\s*\}\s*\}", gradle_active) is not None, "Language splits must be disabled for the offline in-app picker")
 require("versionCode = 13" in gradle and 'versionName = "0.8.3"' in gradle, "Version mismatch")
 require("0.8.3" in readme and "versionCode 13" in readme, "README stale version")
 require("Rotate-180-v0.8.3-internal.apk" in signed and "Rotate-180-v0.8.3-internal.aab" in signed, "Release artifact labels stale")
