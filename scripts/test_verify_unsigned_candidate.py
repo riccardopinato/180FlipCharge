@@ -27,6 +27,7 @@ def attr(ns, key, value):
 def manifest(package=b'com.flipcharge.app', code=b'14', name=b'0.8.4', min_sdk=b'26', target=b'36'):
     sdk = pb(3, b'uses-sdk') + attr(NS, b'minSdkVersion', min_sdk) + attr(NS, b'targetSdkVersion', target)
     root = pb(3, b'manifest') + attr(None, b'package', package) + attr(NS, b'versionCode', code) + attr(NS, b'versionName', name) + pb(5, pb(1, sdk))
+    root += pb(5, pb(1, pb(3, b'application')))
     return pb(1, root)
 
 
@@ -53,6 +54,22 @@ class UnsignedCandidateTests(unittest.TestCase):
                 verify_unsigned(archive({'classes.dex': b'synthetic', 'META-INF/KEY.' + suffix: b'synthetic'}), True)
         with self.assertRaises(ValueError):
             verify_unsigned(archive({'classes.dex': b'synthetic', 'META-INF/SIG-X': b'synthetic'}), True)
+
+    def test_compiled_identity_disagreement_and_debuggable(self):
+        def compiled_attr(ns,key,raw,field,number):
+            primitive=varint(field<<3)+varint(number)
+            return pb(4,pb(1,ns)+pb(2,key)+pb(3,raw)+pb(6,pb(7,primitive)))
+        good=manifest()
+        # Rebuild the relevant root with deliberately conflicting compiled code.
+        sdk=pb(3,b'uses-sdk')+attr(NS,b'minSdkVersion',b'26')+attr(NS,b'targetSdkVersion',b'36')
+        def candidate(code, debug):
+            root=pb(3,b'manifest')+attr(None,b'package',b'com.flipcharge.app')+compiled_attr(NS,b'versionCode',b'14',6,code)+attr(NS,b'versionName',b'0.8.4')+pb(5,pb(1,sdk))
+            root+=pb(5,pb(1,pb(3,b'application')+compiled_attr(NS,b'debuggable',b'false',8,debug)))
+            return archive({'base/manifest/AndroidManifest.xml':pb(1,root)})
+        verify_aab(candidate(14,0),'14','0.8.4')
+        for bad in (candidate(13,0),candidate(14,1)):
+            with self.assertRaises(ValueError):
+                verify_aab(bad,'14','0.8.4')
 
     def test_native_elf_alignment(self):
         def elf(align, offset=0, addr=0):

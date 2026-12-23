@@ -67,13 +67,40 @@ def one(data, field, optional=False):
     return matches[0] if matches else None
 
 
+def compiled_identity(data):
+    item = list(fields(data))
+    require(len(item) == 1, 'Ambiguous compiled identity')
+    typ, value = item[0]
+    if typ in (2, 3):
+        return one(value, 1)
+    if typ == 7:
+        primitive = list(fields(value))
+        require(len(primitive) == 1, 'Ambiguous identity primitive')
+        kind, number = primitive[0]
+        if kind in (6, 7):
+            require(isinstance(number, int) and 0 <= number <= 2100000000, 'Invalid identity integer')
+            return str(number).encode()
+        if kind == 8:
+            require(number in (0, 1), 'Invalid identity boolean')
+            return b'true' if number else b'false'
+    raise ValueError('Unknown compiled manifest identity')
+
+
 def attrs(element):
     out = {}
+    identity_keys = {b'package', b'versionCode', b'versionName', b'minSdkVersion', b'targetSdkVersion', b'debuggable', b'testOnly'}
     for key, value in fields(element):
         if key == 4:
             identity = (one(value, 1, True), one(value, 2))
             require(identity not in out, 'Duplicate bundle manifest attribute')
-            out[identity] = one(value, 3, True)
+            raw = one(value, 3, True)
+            if identity[1] in identity_keys and identity[0] in (None, NS):
+                compiled = one(value, 6, True)
+                if compiled is not None:
+                    normalized = compiled_identity(compiled)
+                    require(raw is None or raw == normalized, 'Raw and compiled manifest identity disagree')
+                    raw = normalized
+            out[identity] = raw
     return out
 
 
@@ -87,12 +114,16 @@ def verify_aab(data, code, name):
     a = attrs(root)
     require(a.get((None, b'package')) == b'com.flipcharge.app' and a.get((NS, b'versionCode')) == code.encode() and a.get((NS, b'versionName')) == name.encode(), 'Bundle identity mismatch')
     sdk = []
+    applications = []
     for key, value in fields(root):
         if key == 5:
             child = one(value, 1, True)
             if child is not None and one(child, 3) == b'uses-sdk':
                 sdk.append(attrs(child))
+            if child is not None and one(child, 3) == b'application':
+                applications.append(attrs(child))
     require(len(sdk) == 1 and sdk[0].get((NS, b'minSdkVersion')) == b'26' and sdk[0].get((NS, b'targetSdkVersion')) == b'36', 'Bundle SDK mismatch')
+    require(len(applications) == 1 and all(applications[0].get((NS, k), b'false') == b'false' for k in (b'debuggable', b'testOnly')), 'Debuggable, test-only or malformed bundle application')
 
 
 def verify_elf_alignment(data):

@@ -105,10 +105,18 @@ jobs:
           umask 077
           [[ "$UNSIGNED_RUN_ID" =~ ^[0-9]+$ && "$UNSIGNED_ARTIFACT_ID" =~ ^[0-9]+$ ]]
           mkdir -p "$RUNNER_TEMP/flipcharge-unsigned"
+          gh api --paginate "/repos/$GITHUB_REPOSITORY/actions/workflows/dev-checks.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=100" --jq '.workflow_runs[] | [.run_number,.run_attempt,.id,.status,.conclusion] | @tsv' > "$RUNNER_TEMP/flipcharge-unsigned/latest-runs.tsv"
+          latest="$(sort -t $'\t' -k1,1nr -k2,2nr "$RUNNER_TEMP/flipcharge-unsigned/latest-runs.tsv" | sed -n '1p')"
+          IFS=$'\t' read -r latest_number latest_attempt latest_id latest_status latest_conclusion <<< "$latest"
+          test "$latest_id" = "$UNSIGNED_RUN_ID"
+          test "$latest_status" = completed
+          test "$latest_conclusion" = success
           gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$UNSIGNED_RUN_ID" > "$RUNNER_TEMP/flipcharge-unsigned/run.json"
           gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$UNSIGNED_ARTIFACT_ID" > "$RUNNER_TEMP/flipcharge-unsigned/artifact.json"
           gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$UNSIGNED_ARTIFACT_ID/zip" > "$RUNNER_TEMP/flipcharge-unsigned/archive.zip"
           python3 scripts/verify_unsigned_candidate.py "$RUNNER_TEMP/flipcharge-unsigned"
+          contract="$(sha256sum .github/workflows/dev-checks.yml app/build.gradle.kts | sha256sum | cut -d' ' -f1)"
+          grep -Fxq "unsigned_build_contract_sha256=$contract" "$RUNNER_TEMP/flipcharge-unsigned/UNSIGNED_BUILD_IDENTITY.txt"
 
       - name: Qualify pinned private release custody with synthetic bytes before signing
         shell: bash
@@ -156,6 +164,32 @@ jobs:
           if "$TOOLS/apksigner" verify "$APK" >/dev/null 2>&1; then exit 1; fi
           "$TOOLS/zipalign" -c -P 16 4 "$APK"
 
+      - name: Verify the unsigned AAB with pinned canonical bundletool
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="$RUNNER_TEMP/flipcharge-unsigned/Rotate180-release-UNSIGNED.aab"
+          BUNDLETOOL="$RUNNER_TEMP/rotate-bundletool-1.18.3.jar"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' 'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar' --output "$BUNDLETOOL"
+          printf '%s  %s\n' a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29 "$BUNDLETOOL" | sha256sum -c -
+          java -jar "$BUNDLETOOL" validate --bundle="$AAB"
+          java -jar "$BUNDLETOOL" dump manifest --bundle="$AAB" --module=base > "$RUNNER_TEMP/rotate-aab-manifest.xml"
+          python3 - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          from pathlib import Path
+          root = ET.parse(Path(os.environ['RUNNER_TEMP'])/'rotate-aab-manifest.xml').getroot()
+          a = '{http://schemas.android.com/apk/res/android}'
+          if root.tag != 'manifest' or root.get('package') != 'com.flipcharge.app' or root.get(a+'versionCode') != os.environ['EXPECTED_VERSION_CODE'] or root.get(a+'versionName') != os.environ['EXPECTED_VERSION_NAME']:
+              raise SystemExit('AAB base manifest package/version mismatch')
+          sdk = root.findall('uses-sdk')
+          app = root.findall('application')
+          if len(sdk) != 1 or sdk[0].get(a+'minSdkVersion') != '26' or sdk[0].get(a+'targetSdkVersion') != '36':
+              raise SystemExit('AAB base manifest SDK mismatch')
+          if len(app) != 1 or app[0].get(a+'debuggable', 'false') != 'false' or app[0].get(a+'testOnly', 'false') != 'false':
+              raise SystemExit('Debuggable/test-only or malformed AAB base manifest rejected')
+          print('Authoritative bundletool base manifest identity and nondebug/application verified')
+          PY
+
       - name: Restore and verify existing historical private-key entry
         shell: bash
         env:
@@ -172,12 +206,15 @@ jobs:
           done
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           mkdir -p "$RUNNER_TEMP/flipcharge-signing"
+          keep_key=false
+          trap 'if [ "$keep_key" != true ]; then rm -f -- "$RUNNER_TEMP/flipcharge-signing/release.jks"; fi' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/flipcharge-signing/release.jks"
           result="$(LC_ALL=C keytool -J-Duser.language=en -J-Duser.country=US -list -v -keystore "$RUNNER_TEMP/flipcharge-signing/release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>/dev/null)"
           grep -Fxq 'Entry type: PrivateKeyEntry' <<<"$result"
           configured="$(awk '/^[[:space:]]*SHA256:[[:space:]]*/ {gsub(/:/,"",$2);print tolower($2);exit}' <<<"$result")"
           test "$configured" = 1d4be8f08662b151779c5495288d8d8d168231fcfd27044e33b3746ec1c17948
           unset result configured
+          keep_key=true
 
       - name: Sign only reviewed unsigned binaries with historical identity
         shell: bash
@@ -189,6 +226,7 @@ jobs:
           set +x
           set -euo pipefail
           umask 077
+          trap 'rm -f -- "$RUNNER_TEMP/flipcharge-signing/release.jks"' EXIT
           UNSIGNED="$RUNNER_TEMP/flipcharge-unsigned"
           STAGE="$RUNNER_TEMP/flipcharge-private-output"
           mkdir -p "$STAGE"
