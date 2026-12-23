@@ -157,6 +157,7 @@ def verify(stage):
         prov = properties(z.read('PROVENANCE.txt').decode())
         expected = dict(source_sha=sha, workflow_sha=sha, run_id=str(runid), run_attempt=str(run['run_attempt']), variant='release-unsigned-QA', signing='UNSIGNED')
         require(all(prov.get(k) == v for k, v in expected.items()), 'Unsigned receipt mismatch')
+        require(all(re.fullmatch(r'[0-9a-f]{64}', prov.get(k,'')) for k in ('build_contract_sha256','toolchain_fingerprint')), 'Unsigned build/toolchain identity missing')
         checksums = {}
         for line in z.read('SHA256SUMS.txt').decode().splitlines():
             m = re.fullmatch(r'([0-9a-f]{64})  (.+)', line)
@@ -174,7 +175,7 @@ def verify(stage):
         with (stage / filename).open('xb') as f:
             f.write(data)
     with (stage / 'UNSIGNED_BUILD_IDENTITY.txt').open('x') as out:
-        out.write(f'unsigned_run_id={runid}\nunsigned_artifact_id={artifactid}\nunsigned_archive_sha256={digest(outer)}\nunsigned_apk_sha256={digest(apk)}\nunsigned_aab_sha256={digest(aab)}\n')
+        out.write(f'unsigned_run_id={runid}\nunsigned_artifact_id={artifactid}\nunsigned_archive_sha256={digest(outer)}\nunsigned_apk_sha256={digest(apk)}\nunsigned_aab_sha256={digest(aab)}\nunsigned_build_contract_sha256={prov["build_contract_sha256"]}\nunsigned_toolchain_fingerprint={prov["toolchain_fingerprint"]}\n')
     print('Exact unsigned archive, binary hashes and AAB identity verified')
 
 
