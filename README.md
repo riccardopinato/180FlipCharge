@@ -6,7 +6,7 @@ Lightweight Android utility that adds reliable reverse portrait / 180° rotation
 
 - Display name: `Rotate 180°`
 - Legacy package identity: `com.flipcharge.app`
-- Version: `0.8.3` (`versionCode 13`)
+- Version: `0.8.4` (`versionCode 14`)
 - Native Kotlin + Jetpack Compose
 - Android `minSdk 26`, `targetSdk 36`
 - Manual fixed 180° mode
