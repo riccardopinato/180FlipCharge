@@ -7,11 +7,11 @@ import android.view.OrientationEventListener
 
 class RotationOrientationEngine(
     context: Context,
-    private val onStableOrientationChanged: (Int) -> Unit,
+    private val onStableOrientationChanged: (Int) -> Boolean,
 ) {
 
     private var enabled = false
-    private var lastAppliedOrientation: Int? = null
+    private val applied = StableOrientationApplyState()
     private var candidateOrientation: Int? = null
     private var candidateSince = 0L
 
@@ -40,12 +40,8 @@ class RotationOrientationEngine(
                 return
             }
 
-            if (
-                mapped != lastAppliedOrientation &&
-                now - candidateSince >= STABLE_TIME_MS
-            ) {
-                lastAppliedOrientation = mapped
-                onStableOrientationChanged(mapped)
+            if (now - candidateSince >= STABLE_TIME_MS) {
+                applied.offer(mapped, now, onStableOrientationChanged)
             }
         }
     }
@@ -66,14 +62,15 @@ class RotationOrientationEngine(
         listener.disable()
         candidateOrientation = null
         candidateSince = 0L
+        applied.resetRetry()
     }
 
     fun resetLastApplied() {
-        lastAppliedOrientation = null
+        applied.invalidate()
     }
 
     fun lastOrientationOrDefault(): Int =
-        lastAppliedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        applied.lastApplied ?: ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 
     private fun mapDegreesToRequestedOrientation(degrees: Int): Int? =
         when (PortraitFlipClassifier.classify(degrees)) {
