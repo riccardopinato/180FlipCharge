@@ -95,7 +95,13 @@ class ReversePortraitService : Service() {
                 !suppressedByExcludedApp
             ) {
                 val attached = showOrUpdateOverlay(orientation)
-                healthStore.write(if (attached) RuntimeHealth.ACTIVE_AUTO else RuntimeHealth.OVERLAY_ERROR)
+                if (!attached && !Settings.canDrawOverlays(this)) {
+                    // Revoked permission is terminal until normal reconciliation
+                    // after the owner re-grants it; don't retry a known denial.
+                    applyCurrentState()
+                } else {
+                    healthStore.write(if (attached) RuntimeHealth.ACTIVE_AUTO else RuntimeHealth.OVERLAY_ERROR)
+                }
                 attached
             } else false
         }
