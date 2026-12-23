@@ -2,11 +2,35 @@ name: Build signed release
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      expected_source_sha:
+        description: Reviewed exact main SHA
+        required: true
+        type: string
+      previous_max_version_code:
+        description: Owner-confirmed maximum issued/reserved Android version code across all tracks and devices
+        required: true
+        type: string
+      expected_version_code:
+        description: Confirmed unused greater version code in reviewed source
+        required: true
+        type: string
+      expected_version_name:
+        description: Exact reviewed version name
+        required: true
+        type: string
+      unsigned_run_id:
+        description: Successful exact-main Development checks run ID
+        required: true
+        type: string
+      unsigned_artifact_id:
+        description: Exact unsigned APK/AAB archive artifact ID
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: signed-release
@@ -14,29 +38,86 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[signed-release]')
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'riccardopinato/180FlipCharge' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected &&
+      github.workflow_sha == github.sha &&
+      github.actor == 'riccardopinato' &&
+      github.triggering_actor == 'riccardopinato' &&
+      inputs.expected_source_sha == github.sha
+    environment: private-delivery
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
+    env:
+      EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+      PREVIOUS_MAX_VERSION_CODE: ${{ inputs.previous_max_version_code }}
+      EXPECTED_VERSION_CODE: ${{ inputs.expected_version_code }}
+      EXPECTED_VERSION_NAME: ${{ inputs.expected_version_name }}
+      UNSIGNED_RUN_ID: ${{ inputs.unsigned_run_id }}
+      UNSIGNED_ARTIFACT_ID: ${{ inputs.unsigned_artifact_id }}
 
     steps:
-      - name: Checkout
+      - name: Checkout reviewed source (read only)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Require signing secrets
+      - name: Require reviewed exact source and monotonic identity
         shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::Missing signing secret: $name"
-              exit 1
-            fi
-          done
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          sha = os.environ.get('EXPECTED_SOURCE_SHA', '')
+          previous = os.environ.get('PREVIOUS_MAX_VERSION_CODE', '')
+          code = os.environ.get('EXPECTED_VERSION_CODE', '')
+          name = os.environ.get('EXPECTED_VERSION_NAME', '')
+          if not re.fullmatch(r'[0-9a-f]{40}', sha) or sha != os.environ['GITHUB_SHA']:
+              raise SystemExit('Exact source SHA mismatch')
+          if not all(re.fullmatch(r'[1-9][0-9]{0,9}', v) for v in (previous, code)) or not 13 <= int(previous) < int(code) <= 2100000000:
+              raise SystemExit('Candidate must exceed owner-confirmed all-track maximum (at least historically issued 13)')
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', name):
+              raise SystemExit('Invalid confirmed version name')
+          gradle = Path('app/build.gradle.kts').read_text(encoding='utf-8')
+          for pattern, expected in ((r'(?m)^\s*applicationId\s*=\s*"([^"]+)"\s*$', 'com.flipcharge.app'), (r'(?m)^\s*versionCode\s*=\s*([0-9]+)\s*$', code), (r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*$', name)):
+              if re.findall(pattern, gradle) != [expected]:
+                  raise SystemExit('Source identity does not match approved input')
+          PY
+
+      - name: Verify source guard and custody helper regressions
+        run: |
+          python3 scripts/verify_release_readiness.py
+          python3 -B -m unittest discover -s scripts -p 'test_private_release_custody.py'
+          python3 -B -m unittest discover -s scripts -p 'test_verify_unsigned_candidate.py'
+
+      - name: Recover exact green unsigned Development checks archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$UNSIGNED_RUN_ID" =~ ^[0-9]+$ && "$UNSIGNED_ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          mkdir -p "$RUNNER_TEMP/flipcharge-unsigned"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$UNSIGNED_RUN_ID" > "$RUNNER_TEMP/flipcharge-unsigned/run.json"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$UNSIGNED_ARTIFACT_ID" > "$RUNNER_TEMP/flipcharge-unsigned/artifact.json"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$UNSIGNED_ARTIFACT_ID/zip" > "$RUNNER_TEMP/flipcharge-unsigned/archive.zip"
+          python3 scripts/verify_unsigned_candidate.py "$RUNNER_TEMP/flipcharge-unsigned"
+
+      - name: Qualify pinned private release custody with synthetic bytes before signing
+        shell: bash
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+        run: |
+          set +x
+          set -euo pipefail
+          python3 scripts/private_release_custody.py --canary --source-sha "$GITHUB_SHA"
 
       - name: Setup Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -44,115 +125,162 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-        with:
-          gradle-version: '9.3.1'
-
-      - name: Install Android SDK 36
+      - name: Require Android signing/verification tools
         shell: bash
         run: |
           set -euo pipefail
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -perm -u+x | head -n 1)"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$TOOLS/apksigner" ] || [ ! -x "$TOOLS/zipalign" ] || [ ! -x "$TOOLS/aapt" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            if [ ! -x "$SDKMANAGER" ]; then
+              SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -perm -u+x | head -n 1)"
+            fi
+            test -x "$SDKMANAGER"
+            "$SDKMANAGER" "build-tools;36.0.0" </dev/null
           fi
-          test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" >/dev/null || true
-          test -d "$ANDROID_HOME/platforms/android-36"
-          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -x "$TOOLS/apksigner"
+          test -x "$TOOLS/zipalign"
+          test -x "$TOOLS/aapt"
 
-      - name: Restore temporary keystore
+      - name: Verify the unsigned APK identity before any signer access
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$RUNNER_TEMP/flipcharge-unsigned/Rotate180-release-UNSIGNED.apk"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/rotate-unsigned-badging.txt"
+          grep -Fq "package: name='com.flipcharge.app' versionCode='$EXPECTED_VERSION_CODE' versionName='$EXPECTED_VERSION_NAME'" "$RUNNER_TEMP/rotate-unsigned-badging.txt"
+          grep -Fxq "sdkVersion:'26'" "$RUNNER_TEMP/rotate-unsigned-badging.txt"
+          grep -Fxq "targetSdkVersion:'36'" "$RUNNER_TEMP/rotate-unsigned-badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/rotate-unsigned-badging.txt"; then exit 1; fi
+          if "$TOOLS/apksigner" verify "$APK" >/dev/null 2>&1; then exit 1; fi
+          "$TOOLS/zipalign" -c -P 16 4 "$APK"
+
+      - name: Restore and verify existing historical private-key entry
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/flipcharge-signing"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/flipcharge-signing/release.jks"
-
-      - name: Verify store claims and privacy entry
-        run: python3 scripts/verify_release_readiness.py
-
-      - name: Test, lint and signed release build
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/flipcharge-signing/release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set +x
           set -euo pipefail
-          gradle :app:test :app:lintRelease :app:checkReleaseSize
+          umask 077
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            test -n "${!name:-}" || { echo 'Historical signing configuration incomplete'; exit 1; }
+          done
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          mkdir -p "$RUNNER_TEMP/flipcharge-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/flipcharge-signing/release.jks"
+          result="$(LC_ALL=C keytool -J-Duser.language=en -J-Duser.country=US -list -v -keystore "$RUNNER_TEMP/flipcharge-signing/release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>/dev/null)"
+          grep -Fxq 'Entry type: PrivateKeyEntry' <<<"$result"
+          configured="$(awk '/^[[:space:]]*SHA256:[[:space:]]*/ {gsub(/:/,"",$2);print tolower($2);exit}' <<<"$result")"
+          test "$configured" = 1d4be8f08662b151779c5495288d8d8d168231fcfd27044e33b3746ec1c17948
+          unset result configured
 
-      - name: Verify signer and collect artifacts
-        id: verify
+      - name: Sign only reviewed unsigned binaries with historical identity
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          UNSIGNED="$RUNNER_TEMP/flipcharge-unsigned"
+          STAGE="$RUNNER_TEMP/flipcharge-private-output"
+          mkdir -p "$STAGE"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$UNSIGNED/Rotate180-release-UNSIGNED.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/flipcharge-signing/release.jks" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$STAGE/Rotate-180-v0.8.4-internal.apk" "$UNSIGNED/Rotate180-release-UNSIGNED.apk"
+          jarsigner -keystore "$RUNNER_TEMP/flipcharge-signing/release.jks" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
+            -signedjar "$STAGE/Rotate-180-v0.8.4-internal.aab" "$UNSIGNED/Rotate180-release-UNSIGNED.aab" "$ANDROID_KEY_ALIAS"
+
+      - name: Verify signer, exact payload, manifest and private archive
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
-          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -type f -name '*.aab' | head -n 1)"
-          test -s "$APK"
-          test -s "$AAB"
-
+          export LC_ALL=C
+          umask 077
+          UNSIGNED="$RUNNER_TEMP/flipcharge-unsigned"
+          STAGE="$RUNNER_TEMP/flipcharge-private-output"
+          APK="$STAGE/Rotate-180-v0.8.4-internal.apk"
+          AAB="$STAGE/Rotate-180-v0.8.4-internal.aab"
+          test -s "$APK"; test -s "$AAB"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           EXPECTED="1d4be8f08662b151779c5495288d8d8d168231fcfd27044e33b3746ec1c17948"
-          ACTUAL="$($APKSIGNER verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/rotate-apksigner.txt"
+          mapfile -t CERTS < <(sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: //p' "$RUNNER_TEMP/rotate-apksigner.txt" | tr '[:upper:]' '[:lower:]' | tr -d ': \r\t')
+          test "${#CERTS[@]}" = 1
+          ACTUAL="${CERTS[0]}"
+          test "$ACTUAL" = "$EXPECTED"
+          jarsigner -verify "$AAB" | tee "$RUNNER_TEMP/rotate-aab-verify.txt"
+          grep -q '^jar verified\.' "$RUNNER_TEMP/rotate-aab-verify.txt"
+          keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/rotate-aab-cert.txt"
+          mapfile -t AAB_CERTS < <(sed -n 's/.*SHA256: *//p' "$RUNNER_TEMP/rotate-aab-cert.txt" | tr '[:upper:]' '[:lower:]' | tr -d ': \r\t')
+          test "${#AAB_CERTS[@]}" = 1
+          AAB_CERT="${AAB_CERTS[0]}"
+          if [ "$AAB_CERT" != "$EXPECTED" ]; then exit 1; fi
+          java scripts/VerifyPlayBundle.java "$AAB" "${EXPECTED^^}"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/rotate-badging.txt"
+          grep -Fq "package: name='com.flipcharge.app' versionCode='$EXPECTED_VERSION_CODE' versionName='$EXPECTED_VERSION_NAME'" "$RUNNER_TEMP/rotate-badging.txt"
+          grep -Fxq "sdkVersion:'26'" "$RUNNER_TEMP/rotate-badging.txt"
+          grep -Fxq "targetSdkVersion:'36'" "$RUNNER_TEMP/rotate-badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/rotate-badging.txt"; then echo 'Debuggable APK rejected'; exit 1; fi
+          export APK AAB UNSIGNED STAGE
+          python3 - <<'PY'
+          import os, zipfile, hashlib, re
+          from pathlib import Path
+          def payload(path):
+              with zipfile.ZipFile(path) as z:
+                  names = z.namelist()
+                  if len(set(names)) != len(names) or z.testzip() is not None:
+                      raise SystemExit('Invalid payload archive')
+                  return {n:hashlib.sha256(z.read(n)).hexdigest() for n in names if not re.fullmatch(r'META-INF/(MANIFEST[.]MF|[^/]+[.](SF|RSA|DSA|EC)|SIG-[^/]+)', n.upper())}
+          base=Path(os.environ['UNSIGNED'])
+          for kind in ('APK','AAB'):
+              if payload(os.environ[kind]) != payload(base / ('Rotate180-release-UNSIGNED.' + kind.lower())):
+                  raise SystemExit('Signed payload changed: ' + kind)
+          print('Signed APK/AAB payload identities match exact verified unsigned build (excluding signing metadata)')
+          PY
+          (
+            cd "$STAGE"
+            sha256sum *.apk *.aab > SHA256SUMS.txt
+            sha256sum -c SHA256SUMS.txt
+            printf 'source_sha=%s\nworkflow_sha=%s\nrun_id=%s\nrun_attempt=%s\npackage=com.flipcharge.app\nversionName=%s\nversionCode=%s\nminSdk=26\ntargetSdk=36\nprevious_max_version_code=%s\n' \
+              "$GITHUB_SHA" "$GITHUB_WORKFLOW_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$EXPECTED_VERSION_NAME" "$EXPECTED_VERSION_CODE" "$PREVIOUS_MAX_VERSION_CODE" > BUILD_IDENTITY.txt
+            printf 'apk_certificate_sha256=%s\naab_certificate_sha256=%s\nartifact_scope=INTERNAL_NOT_PLAY_UPLOADED\n16KiB=STATIC_ELF_LOAD_AND_APK_ZIPALIGN_ONLY\n' "$ACTUAL" "$AAB_CERT" >> BUILD_IDENTITY.txt
+            printf 'apk_bytes=%s\naab_bytes=%s\napk_sha256=%s\naab_sha256=%s\n' "$(stat -c '%s' "$APK")" "$(stat -c '%s' "$AAB")" "$(sha256sum "$APK" | cut -d' ' -f1)" "$(sha256sum "$AAB" | cut -d' ' -f1)" >> BUILD_IDENTITY.txt
+            cat "$UNSIGNED/UNSIGNED_BUILD_IDENTITY.txt" >> BUILD_IDENTITY.txt
+          )
+          python3 - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          stage=Path(os.environ['STAGE'])
+          files=['Rotate-180-v0.8.4-internal.apk','Rotate-180-v0.8.4-internal.aab','SHA256SUMS.txt','BUILD_IDENTITY.txt']
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'rotate-private.zip', 'x', zipfile.ZIP_DEFLATED) as z:
+              for name in files: z.write(stage/name, arcname=name)
+          PY
+          test -s "$RUNNER_TEMP/rotate-private.zip"
 
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::Signer fingerprint mismatch"
-            echo "Expected: $EXPECTED"
-            echo "Actual:   $ACTUAL"
-            exit 1
-          fi
+      - name: Transfer verified binaries only to pinned private custody
+        shell: bash
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+        run: |
+          set +x
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          ZIP="$RUNNER_TEMP/rotate-private.zip"
+          DIGEST="$(sha256sum "$ZIP" | cut -d' ' -f1)"
+          python3 scripts/private_release_custody.py --app rotate --source-sha "$GITHUB_SHA" --zip "$ZIP" --sha256 "$DIGEST"
 
-          # Validate the AAB independently; APK signer alone is not AAB evidence.
-          jarsigner -verify "$AAB" | tee /tmp/rotate-aab-verify.txt
-          grep -q '^jar verified\.' /tmp/rotate-aab-verify.txt
-          keytool -printcert -jarfile "$AAB" > /tmp/rotate-aab-cert.txt
-          AAB_CERT="$(sed -n 's/.*SHA256: *//p' /tmp/rotate-aab-cert.txt | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')"
-          test -n "$AAB_CERT"
-          if [ "$AAB_CERT" != "$EXPECTED" ]; then
-            echo "::error::AAB signing fingerprint mismatch"
-            exit 1
-          fi
-
-          mkdir -p release-artifacts
-          cp "$APK" release-artifacts/Rotate-180-v0.8.3-internal.apk
-          cp "$AAB" release-artifacts/Rotate-180-v0.8.3-internal.aab
-          sha256sum release-artifacts/*.apk release-artifacts/*.aab > release-artifacts/SHA256SUMS.txt
-          printf 'source_sha=%s\nworkflow_run=%s\ncertificate_sha256=%s\n' \
-            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$EXPECTED" > release-artifacts/RELEASE_EVIDENCE.txt
-          printf 'apk_certificate_sha256=%s\naab_certificate_sha256=%s\nartifact_scope=INTERNAL_NOT_PLAY_UPLOADED\n' \
-            "$ACTUAL" "$AAB_CERT" >> release-artifacts/RELEASE_EVIDENCE.txt
-
-      - name: Upload signed APK
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Rotate-180-signed-apk
-          path: release-artifacts/Rotate-180-v0.8.3-internal.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload signed AAB
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Rotate-180-signed-aab
-          path: release-artifacts/Rotate-180-v0.8.3-internal.aab
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload release evidence
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Rotate-180-release-evidence
-          path: |
-            release-artifacts/SHA256SUMS.txt
-            release-artifacts/RELEASE_EVIDENCE.txt
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Remove temporary keystore
+      - name: Remove temporary private inputs and outputs
         if: always()
         shell: bash
-        run: rm -rf "$RUNNER_TEMP/flipcharge-signing"
+        run: rm -rf -- "$RUNNER_TEMP/flipcharge-signing" "$RUNNER_TEMP/flipcharge-unsigned" "$RUNNER_TEMP/flipcharge-private-output" "$RUNNER_TEMP/rotate-private.zip"
