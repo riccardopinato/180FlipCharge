@@ -17,6 +17,7 @@ class ReversePortraitService : Service() {
     private lateinit var orientationEngine: RotationOrientationEngine
 
     private val foregroundTracker = ForegroundAppTracker()
+    private val appliedOrientation = OverlayOrientationState()
 
     private var overlayView: View? = null
     private var overlayParams: WindowManager.LayoutParams? = null
@@ -88,12 +89,14 @@ class ReversePortraitService : Service() {
 
         orientationEngine = RotationOrientationEngine(this) { orientation ->
             if (
+                screenOn &&
                 prefs.readState().effectiveMode == ActiveRotationMode.PERMANENT_AUTO &&
                 !suppressedByExcludedApp
             ) {
-                if (!showOrUpdateOverlay(orientation)) {
-                    healthStore.write(RuntimeHealth.OVERLAY_ERROR)
-                }
+                healthStore.write(
+                    if (showOrUpdateOverlay(orientation)) RuntimeHealth.ACTIVE_AUTO
+                    else RuntimeHealth.OVERLAY_ERROR
+                )
             }
         }
 
@@ -208,6 +211,7 @@ class ReversePortraitService : Service() {
                         orientationEngine.stop()
                         healthStore.write(RuntimeHealth.OVERLAY_ERROR)
                     } else if (!orientationEngine.start()) {
+                        removeOverlay()
                         healthStore.write(RuntimeHealth.SENSOR_UNAVAILABLE)
                     } else {
                         healthStore.write(RuntimeHealth.ACTIVE_AUTO)
@@ -226,56 +230,44 @@ class ReversePortraitService : Service() {
             return false
         }
 
-        if (overlayView == null) {
-            val view = View(this).apply {
-                alpha = 0.01f
-                isClickable = false
-                isFocusable = false
-            }
-
-            val params = WindowManager.LayoutParams(
-                1,
-                1,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT,
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                x = 0
-                y = 0
-                screenOrientation = requestedOrientation
-            }
-
-            return try {
-                windowManager.addView(view, params)
+        if (overlayView == null || overlayParams == null) appliedOrientation.invalidate()
+        val attached = appliedOrientation.ensure(requestedOrientation) {
+            val current = overlayView
+            if (current == null) {
+                val view = View(this).apply {
+                    alpha = 0.01f
+                    isClickable = false
+                    isFocusable = false
+                }
+                val params = WindowManager.LayoutParams(
+                    1,
+                    1,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT,
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.START
+                    x = 0
+                    y = 0
+                    screenOrientation = requestedOrientation
+                }
                 overlayView = view
                 overlayParams = params
-                true
-            } catch (_: Exception) {
-                overlayView = null
-                overlayParams = null
-                false
+                windowManager.addView(view, params)
+            } else {
+                val params = checkNotNull(overlayParams)
+                params.screenOrientation = requestedOrientation
+                windowManager.updateViewLayout(current, params)
             }
         }
-
-        val params = overlayParams ?: return false
-
-        if (params.screenOrientation != requestedOrientation) {
-            params.screenOrientation = requestedOrientation
-            return try {
-                windowManager.updateViewLayout(overlayView, params)
-                true
-            } catch (_: Exception) {
-                false
-            }
-        }
-
-        return true
+        if (!attached) removeOverlay()
+        return attached
     }
 
     private fun removeOverlay() {
+        appliedOrientation.invalidate()
         overlayView?.let {
             try {
                 windowManager.removeView(it)
