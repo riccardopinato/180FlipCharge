@@ -86,6 +86,7 @@ class ReversePortraitService : Service() {
         prefs = AppPreferences(this)
         healthStore = RuntimeHealthStore(this)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        screenOn = getSystemService(android.os.PowerManager::class.java)?.isInteractive ?: true
 
         orientationEngine = RotationOrientationEngine(this) { orientation ->
             if (
@@ -93,11 +94,10 @@ class ReversePortraitService : Service() {
                 prefs.readState().effectiveMode == ActiveRotationMode.PERMANENT_AUTO &&
                 !suppressedByExcludedApp
             ) {
-                healthStore.write(
-                    if (showOrUpdateOverlay(orientation)) RuntimeHealth.ACTIVE_AUTO
-                    else RuntimeHealth.OVERLAY_ERROR
-                )
-            }
+                val attached = showOrUpdateOverlay(orientation)
+                healthStore.write(if (attached) RuntimeHealth.ACTIVE_AUTO else RuntimeHealth.OVERLAY_ERROR)
+                attached
+            } else false
         }
 
         healthStore.write(RuntimeHealth.STARTING)
@@ -207,12 +207,12 @@ class ReversePortraitService : Service() {
                         orientationEngine.lastOrientationOrDefault(),
                     )
 
-                    if (!attached) {
-                        orientationEngine.stop()
-                        healthStore.write(RuntimeHealth.OVERLAY_ERROR)
-                    } else if (!orientationEngine.start()) {
+                    if (!orientationEngine.start()) {
                         removeOverlay()
                         healthStore.write(RuntimeHealth.SENSOR_UNAVAILABLE)
+                    } else if (!attached) {
+                        orientationEngine.resetLastApplied()
+                        healthStore.write(RuntimeHealth.OVERLAY_ERROR)
                     } else {
                         healthStore.write(RuntimeHealth.ACTIVE_AUTO)
                     }
