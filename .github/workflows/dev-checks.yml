@@ -68,7 +68,18 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
 
       - name: Verify store claims and privacy entry
-        run: python3 scripts/verify_release_readiness.py
+        run: |
+          python3 scripts/verify_release_readiness.py
+          python3 -B -m unittest discover -s scripts -p 'test_private_release_custody.py'
+          python3 -B -m unittest discover -s scripts -p 'test_verify_unsigned_candidate.py'
+
+      - name: Require unsigned-only CI environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD FACTORY_PRIVATE_DELIVERY_TOKEN; do
+            test -z "${!name:-}"
+          done
 
       - name: Unit tests
         run: gradle :app:test
@@ -90,6 +101,18 @@ jobs:
           AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$APK"
           test -s "$AAB"
+          if "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$APK" >/dev/null 2>&1; then
+            echo "::error::Signed APK rejected from public evidence"
+            exit 1
+          fi
+          python3 - "$APK" "$AAB" <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          from verify_unsigned_candidate import verify_unsigned
+          verify_unsigned(Path(sys.argv[1]).read_bytes(), apk=True)
+          verify_unsigned(Path(sys.argv[2]).read_bytes())
+          PY
           cp "$APK" "$OUT/Rotate180-release-UNSIGNED.apk"
           cp "$AAB" "$OUT/Rotate180-release-UNSIGNED.aab"
           sha256sum "$OUT"/*.apk "$OUT"/*.aab > "$OUT/SHA256SUMS.txt"
@@ -110,6 +133,8 @@ jobs:
             echo "run_attempt=$GITHUB_RUN_ATTEMPT"
             echo "variant=release-unsigned-QA"
             echo "signing=UNSIGNED"
+            echo "build_contract_sha256=$(sha256sum .github/workflows/dev-checks.yml app/build.gradle.kts | sha256sum | cut -d' ' -f1)"
+            echo "toolchain_fingerprint=$( { java -version 2>&1; gradle --version; "$ANDROID_HOME/build-tools/36.0.0/aapt2" version; } | sha256sum | cut -d' ' -f1)"
             echo "merger_report=$MERGER_STATUS"
             echo "data_safety=NOT_VERIFIED"
             echo "store_ready=NOT_VERIFIED"
