@@ -28,7 +28,7 @@ Release builds use a persistent INTERNAL signing identity supplied only through 
 
 ## Build
 
-GitHub Actions is the canonical build path. `Development checks` validates test/lint/release/size. `Build signed release` is available on main after an explicitly marked signed-release commit (or manual dispatch) and requires the four Android signing secrets.
+GitHub Actions is the canonical build path. `Development checks` validates test/lint/release/size. `Build signed release` is manual-dispatch only on exact reviewed protected main, using the latest successful exact-main Development checks unsigned artifact, the existing historical INTERNAL signing identity and private custody. No signed publication is triggered by an ordinary merge.
 
 ## Google Play release readiness
 
