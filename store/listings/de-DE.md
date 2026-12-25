@@ -4,7 +4,7 @@ Status: DRAFT — human native-language review required.
 
 Title (26/30): Rotate 180°: Flip & Charge
 
-Short (56/80): Display um 180° drehen. Manuell oder beim Laden steuern.
+Short (63/80): Display um 180° drehen, auch beim Laden. Offline, ohne Werbung.
 
 Full description (896/4000):
 

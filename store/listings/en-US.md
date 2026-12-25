@@ -4,7 +4,7 @@ Status: DRAFT, localized text pending human review.
 
 Title (26/30): Rotate 180°: Flip & Charge
 
-Short (63/80): Rotate your phone upside down. Auto 180° and charging controls.
+Short (60/80): Reverse portrait 180°, also while charging. Offline, no ads.
 
 Full description (953/4000):
 
