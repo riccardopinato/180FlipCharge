@@ -1,8 +1,14 @@
 # Play Console handoff — Rotate 180° (draft; no submission)
 
-**Source RC:** `47600876ed6216398fef4f0a9ac226f58b32ee3b`, `com.flipcharge.app`, version `0.8.3` / code `13`, min API 26, target API 36. Paid upfront €4.99 is the repository proposal; no ads, IAP, UMP or accounts. No Console access, activation or submission was performed.
+**Current frozen INTERNAL RC (24/12/2026):** `f24811273af09c8dffe596480f9b0ac4e8be43e6`, `com.flipcharge.app`, version `0.8.4` / code `14`, min API 26, target API 36. Paid upfront €4.99 confirmed by owner; no ads, IAP, UMP or accounts. Play Console preflight observed package available (no app created, track/upload/submission or approval). Historical 0.8.3/code13 evidence below is retained for lineage and cannot authorize the next build.
 
-## Exact artifact boundary
+## Current exact candidate and remaining gates
+- [Development checks](https://github.com/riccardopinato/180FlipCharge/actions/runs/51339670226) SUCCESS; [direct APK workflow](https://github.com/riccardopinato/180FlipCharge/actions/runs/51339670168) SKIPPED. [Build signed release](https://github.com/riccardopinato/180FlipCharge/actions/runs/51565866838) SUCCESS, exact source; existing private APK SHA-256 `76530ae3a2b302d82b237ebf29c13f272633fd1a43ecda9de4c5d2ad0a8215d5`, AAB SHA-256 `c6cbed680271b89e0b49136d74d0b525cd83682ad80e42f5370fda6802ea54cb`, historical certificate SHA-256 `1d4be8f08662b151779c5495288d8d8d168231fcfd27044e33b3746ec1c17948`. INTERNAL, not Play signing or production acceptance.
+- [Legal Portal #183](https://github.com/riccardopinato/App-Factory-Core/pull/183) is DRAFT; public URL and matching in-app copy/contact pending. Preserve existing Vercel/GitHub links until actual approved replacement. No app-ads.txt required because no ads on this candidate.
+- Owner states documented versionCode history only; 14 already issued. Re-check actual Console/device before any new code or signing.
+- Prepared listing, art candidates, FGS storyboard and M1–M8 physical protocol below remain applicable; physical QA, screenshots/video, Play Signing, Data Safety, price/regions, promo eligibility and closed-test access are not certified. Use real current candidate and record evidence. Do not mark any required gate PASS based on this documentation delta.
+
+## Historical v0.8.3 artifact boundary (superseded)
 - [Current source CI](https://github.com/riccardopinato/180FlipCharge/actions/runs/50009024715) builds unsigned APK/AAB and checks unit tests, lint, R8/size, merged permissions, runtime dependencies and DEX; evidence is for this source, not a distributable candidate.
 - [Historical signed v0.8.3](https://github.com/riccardopinato/180FlipCharge/actions/runs/43311222983) is from `05bc1e2a13f37563ec1ee52874855a8b52d168b1`; its [existing public prerelease](https://github.com/riccardopinato/180FlipCharge/releases/tag/v0.8.3-apk-test) records APK SHA-256 `d2d4bafeb869a0bd5fa45095293111ae37da851dc066f4d6bb9da64498fdbcc4`. This is already issued code 13, **not** today's signed source or a Play upload. Keep the approved INTERNAL identity; for an installable newer candidate agree an unused higher versionCode after checking Console/device history. Do not overwrite an existing release or advise uninstalling. Compare signing certificates before any update; distinguish upload certificate from Google-distributed app certificate.
 
@@ -27,7 +33,7 @@ The existing [APK asset](https://github.com/riccardopinato/180FlipCharge/release
 - [Boot and app replacement](../app/src/main/java/com/flipcharge/app/BootReceiver.kt) restore only if a mode needs service. [Startup rejection](../app/src/main/java/com/flipcharge/app/RotationController.kt) is recorded, not proof of automatic recovery. Demonstrate interruption, restart and STOP on the candidate. Confirm denied-notification behavior against [Android guidance](https://developer.android.com/develop/ui/views/notifications/notification-permission).
 - [Paid testing](https://support.google.com/googleplay/android-developer/answer/9845334): internal Play testing is free to testers; closed/open testers normally need to buy the paid app. Confirm eligibility and a no-spend path before invitations. Do not make it free as a workaround; [a free app cannot later become paid under the same package](https://support.google.com/googleplay/android-developer/answer/6334373).
 
-## Current unsigned candidate: independent artifact reconciliation
+## Historical unsigned candidate (superseded): independent artifact reconciliation
 
 [CI 50009024715](https://github.com/riccardopinato/180FlipCharge/actions/runs/50009024715) passed exact-source checkout, manifest structure, store/locale claims, unit tests, release lint, APK/AAB size checks and DEX evidence. The [archive](https://github.com/riccardopinato/180FlipCharge/actions/runs/50009024715/artifacts/17093174823) expires 31 December 2026 at 08:23 UTC. The downloaded ZIP passed CRC; SHA-256 `bdff6419e10327ea50ce3e7e51b6be4f07a6183cc0f70157d64e90dede080085`. Its receipt says `release-unsigned-QA`, exact source and workflow SHA as above, and `store_ready=NOT_VERIFIED`. Independently verified:
 
@@ -48,7 +54,7 @@ No protected pipeline, signing, publish job, installation or Play Console action
 
 Official: [target API](https://support.google.com/googleplay/android-developer/answer/11926878), [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756), [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469), [FGS](https://support.google.com/googleplay/android-developer/answer/13392821), [assets](https://support.google.com/googleplay/android-developer/answer/9866151), [testing](https://support.google.com/googleplay/android-developer/answer/14151465).
 
-## Approval bundle for the next INTERNAL build (not granted here)
+## Historical 0.8.3 → 0.8.4 approval and version proposal (fulfilled; not reusable)
 1. [#28](https://github.com/riccardopinato/180FlipCharge/pull/28) is already integrated at the source RC above. For future changes keep the merge message free of signing/publication triggers. Ordinary pushes to main run Development checks; the signed-build and direct-APK jobs require explicit dispatch or their respective message markers. No automatic Store upload was observed for this RC.
 2. Confirm highest issued/reserved Android versionCode across all tracks, drafts, historical APKs and supported devices, plus installed package and signing certificate. Approve an unused code higher than all of these and the proposed version name. Never infer availability from GitHub alone. If a Google-signed install has a different signer without verified lineage, stop: do not sideload over it.
 3. Only after approval, prepare the synchronized change below on a reviewed branch. Preserve historical release URLs, evidence, and the pinned direct-publish workflow; no keys, application ID or distribution changes. Re-run Development checks on the exact new SHA and compare the release manifest, dependencies, sizes, DEX and claim guard.
@@ -57,7 +63,7 @@ Official: [target API](https://support.google.com/googleplay/android-developer/a
 <details>
 <summary>Unapplied version preview: 0.8.4 / 14 only if 14 is free and higher than every issued code</summary>
 
-This is a proposal, not a reservation. Recompute the patch if the code or source changes. The active source remains 0.8.3 / 13.
+This is a proposal, not a reservation. Recompute the patch if the code or source changes. At the time of this historical proposal, the active source was 0.8.3 / 13. Version 0.8.4 / 14 is now issued and this diff must not be used for a later candidate.
 
 ```diff
 --- a/app/build.gradle.kts

@@ -6,7 +6,7 @@ Title (26/30): Rotate 180°: Flip & Charge
 
 Short (57/80): Gira la pantalla 180°. Control manual y durante la carga.
 
-Full description (858/4000):
+Full description (892/4000):
 
 ¿El cable de carga molesta? Invierte el teléfono manteniendo la pantalla vertical.
 
@@ -16,7 +16,7 @@ Auto 180°: cambia entre vertical normal (0°) e invertida (180°) cuando giras 
 
 Durante la carga: aplica la orientación invertida al conectar el cable; al desconectarlo, vuelve al modo configurado.
 
-También incluye botón en ajustes rápidos, exclusiones opcionales por app y notificación del servicio con STOP.
+También incluye botón en ajustes rápidos, exclusiones opcionales por app y notificación del servicio con STOP si se permiten las notificaciones.
 
 Permisos: mostrar sobre otras apps es necesario para controlar la orientación; el acceso al uso es opcional, solo para exclusiones. Notificaciones y servicio en primer plano permiten el control continuo.
 
