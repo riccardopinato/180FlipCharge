@@ -6,7 +6,7 @@ Title (26/30): Rotate 180°: Flip & Charge
 
 Short (63/80): Retournez l'écran à 180°. Contrôle manuel et pendant la charge.
 
-Full description (841/4000):
+Full description (878/4000):
 
 Le câble de charge vous gêne ? Retournez le téléphone en mode portrait.
 
@@ -16,7 +16,7 @@ Auto 180° : alterner le portrait normal (0°) et inversé (180°) en tournant l
 
 Pendant la charge : passer en portrait inversé dès le branchement, puis revenir au mode configuré après débranchement.
 
-Également : raccourci dans les réglages rapides, exceptions facultatives par application et notification du service avec STOP.
+Également : raccourci dans les réglages rapides, exceptions facultatives par application et notification du service avec STOP si les notifications sont autorisées.
 
 Autorisations : superposition requise pour la rotation, accès à l'utilisation facultatif pour les exceptions. Notifications et service de premier plan facilitent le contrôle continu.
 
