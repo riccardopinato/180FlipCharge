@@ -4,7 +4,7 @@ Status: DRAFT, localized text pending human review.
 
 Title (26/30): Rotate 180°: Flip & Charge
 
-Short (66/80): Ruota lo schermo di 180°. Controllo manuale e durante la ricarica.
+Short (68/80): Ruota lo schermo a 180°, anche in carica. Offline, senza pubblicità.
 
 Full description (925/4000):
 

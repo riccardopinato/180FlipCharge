@@ -4,7 +4,7 @@ Status: DRAFT — human native-language review required.
 
 Title (26/30): Rotate 180°: Flip & Charge
 
-Short (59/80): Rode o ecrã 180°. Controlo manual e durante o carregamento.
+Short (60/80): Rode o ecrã 180°, também ao carregar. Offline, sem anúncios.
 
 Full description (877/4000):
 
