@@ -72,6 +72,7 @@ jobs:
           python3 scripts/verify_release_readiness.py
           python3 -B -m unittest discover -s scripts -p 'test_private_release_custody.py'
           python3 -B -m unittest discover -s scripts -p 'test_verify_unsigned_candidate.py'
+          python3 -B -m unittest discover -s scripts -p 'test_stage_ci_metadata.py'
 
       - name: Require unsigned-only CI environment
         shell: bash
@@ -172,15 +173,50 @@ jobs:
           print("P2_LOCAL_DEX_BYTES", report["source_sha"], report["dex_uncompressed_bytes_local"])
           PY
 
+      - name: Stage bounded UTF-8 CI metadata in a fresh directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/stage_ci_metadata.py \
+            --source "$RUNNER_TEMP/rotate-phase3-unsigned" \
+            --dex build/p2-dex-evidence/dex-report.json \
+            --output "$RUNNER_TEMP/rotate-phase3-metadata" \
+            --expected-sha "$(git rev-parse HEAD)"
+
       - name: Upload P2 DEX evidence (internal, non-certifying)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Rotate180-P2-DEX-source-only-${{ github.sha }}
-          path: build/p2-dex-evidence/dex-report.json
+          path: ${{ runner.temp }}/rotate-phase3-metadata/dex-report.json
+          if-no-files-found: error
+          retention-days: 14
+
+      # Default CI retains the exact APK/AAB checks locally but publishes only
+      # the named textual evidence. The signing lane's historical full archive
+      # is a separate, exact-main owner authorization; no variable is set here.
+      - name: Upload Phase 3 unsigned QA metadata only (no binaries)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Rotate180-phase3-metadata-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            ${{ runner.temp }}/rotate-phase3-metadata/SHA256SUMS.txt
+            ${{ runner.temp }}/rotate-phase3-metadata/APK_PERMISSIONS.txt
+            ${{ runner.temp }}/rotate-phase3-metadata/MANIFEST_MERGER_RELEASE.txt
+            ${{ runner.temp }}/rotate-phase3-metadata/MANIFEST_MERGER_MISSING.txt
+            ${{ runner.temp }}/rotate-phase3-metadata/GRADLE_RELEASE_RUNTIME.txt
+            ${{ runner.temp }}/rotate-phase3-metadata/PROVENANCE.txt
           if-no-files-found: error
           retention-days: 14
 
       - name: Upload Phase 3 unsigned QA evidence (not distributable)
+        if: >-
+          github.event_name == 'push' &&
+          github.repository == 'riccardopinato/180FlipCharge' &&
+          github.ref == 'refs/heads/main' &&
+          github.ref_protected &&
+          github.actor == 'riccardopinato' &&
+          github.triggering_actor == 'riccardopinato' &&
+          vars.ROTATE_UNSIGNED_PUBLIC_ARTIFACT_SOURCE_SHA == github.sha
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Rotate180-phase3-unsigned-${{ github.event.pull_request.head.sha || github.sha }}
