@@ -33,7 +33,7 @@ GitHub Actions is the canonical build path. `Development checks` validates test/
 ## Google Play release readiness
 
 - Production remains **NO-GO** until device QA and Play Console review.
-- **Privacy Policy in-app**: Settings → Privacy Policy opens a dedicated offline native Compose screen (IT/EN), with optional online version and contact; [public policy](https://rotate180-privacy.vercel.app/) remains available for Play. Publisher legal identity/contact pending final verification.
+- **Privacy Policy in-app**: Settings → Privacy Policy opens a dedicated offline native Compose screen (IT/EN), with optional online version and contact. Future source candidates point to the [app-specific Legal Portal](https://rp-digital-legal-portal.web.app/rotate-180.html); the already-issued INTERNAL 0.8.4/code 14 retains its [historical Vercel policy](https://rotate180-privacy.vercel.app/). No new binary, version or signing authority is implied. Review the matching offline copy/contact and exact commercial candidate before Play submission.
 - [48-item historical audit checklist and current evidence delta](RELEASE_CHECKLIST.md) and [test runbook](docs/PREPUBLICATION_AUDIT_V081_2026-11-12.md).
 - The Auto 180° orientation engine supports **upright 0° and reverse portrait 180° only**; never promises landscape modes.
 - [Store listing drafts](store/listings/) and [ASO asset plan](store/ASSETS_SPEC.md) — not Play-approved.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Static release claim guard. No external packages, credentials or web calls."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text()
 signed = (ROOT / ".github/workflows/build-signed-release.yml").read_text()
 engine = (ROOT / "app/src/main/java/com/flipcharge/app/RotationOrientationEngine.kt").read_text()
 policy = (ROOT / "docs/privacy/index.html").read_text()
+release_kit = json.loads((ROOT / "release-kit/manifest.json").read_text())
 
 require('applicationId = "com.flipcharge.app"' in gradle, "Package changed")
 # Local manual language changes must not depend on downloading a Play language split.
@@ -52,7 +54,11 @@ require("android.permission.INTERNET" not in manifest, "Unexpected Internet perm
 require("foregroundServiceType=\"specialUse\"" in manifest, "Unexpected FGS type")
 require("startActivity(Intent(this, PrivacyPolicyActivity::class.java))" in settings, "Settings does not open internal privacy Activity")
 require('android:name=".PrivacyPolicyActivity"' in manifest, "Privacy Activity missing in manifest")
-require("https://rotate180-privacy.vercel.app/" in privacy_activity, "Online policy link missing")
+privacy_url = "https://rp-digital-legal-portal.web.app/rotate-180.html"
+require(f'const val PRIVACY_URL = "{privacy_url}"' in privacy_activity, "Future online policy link missing")
+require(re.search(r"onOpenOnline\s*=\s*\{\s*openExternal\(PRIVACY_URL\)\s*\}", privacy_activity) is not None, "Online policy must open the canonical URL without locale query")
+require("onOpenOnline: () -> Unit" in privacy_activity and "onClick = onOpenOnline," in privacy_activity and "?lang=" not in privacy_activity, "Privacy button must not send the offline language preference")
+require(release_kit.get("links", {}).get("privacy_policy") == privacy_url, "Future store privacy URL does not match app source")
 require("rememberSaveable" in privacy_activity and "LazyColumn" in privacy_activity, "Offline policy screen missing")
 require("items(copy.sections.size)" in privacy_activity and 'PolicySection("7. Updates"' in privacy_activity, "Offline policy sections incomplete")
 require("Intent.ACTION_VIEW" in privacy_activity, "Online policy action missing")
