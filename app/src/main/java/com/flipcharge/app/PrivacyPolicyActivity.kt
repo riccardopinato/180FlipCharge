@@ -46,7 +46,8 @@ import com.flipcharge.app.ui.theme.SpaceGrotesk
 
 /**
  * Genuine in-app, offline privacy disclosure. Its bilingual legal text follows
- * docs/privacy/index.html / https://rotate180-privacy.vercel.app/.
+ * the historical docs/privacy/index.html. The online version for future
+ * candidates is the app-specific App Factory Legal Portal.
  *
  * No WebView, Internet permission, JavaScript or data collection is introduced.
  * The public copy remains accessible from within the screen for Play policy.
@@ -64,8 +65,8 @@ class PrivacyPolicyActivity : LocalizedActivity() {
                 PrivacyPolicyScreen(
                     initiallyItalian = initiallyItalian,
                     onBack = { finish() },
-                    onOpenOnline = { lang ->
-                        openExternal(PRIVACY_URL + "?lang=" + lang)
+                    onOpenOnline = {
+                        openExternal(PRIVACY_URL)
                     },
                     onContact = {
                         openExternal(CONTACT_URL)
@@ -82,7 +83,7 @@ class PrivacyPolicyActivity : LocalizedActivity() {
     }
 
     companion object {
-        const val PRIVACY_URL = "https://rotate180-privacy.vercel.app/"
+        const val PRIVACY_URL = "https://rp-digital-legal-portal.web.app/rotate-180.html"
         private const val CONTACT_URL = AppSupport.ISSUES_URL
     }
 }
@@ -192,7 +193,7 @@ private fun policyCopy(italian: Boolean): PolicyCopy = if (italian) {
 private fun PrivacyPolicyScreen(
     initiallyItalian: Boolean,
     onBack: () -> Unit,
-    onOpenOnline: (String) -> Unit,
+    onOpenOnline: () -> Unit,
     onContact: () -> Unit,
 ) {
     var italian by rememberSaveable { mutableStateOf(initiallyItalian) }
@@ -293,7 +294,7 @@ private fun PrivacyPolicyScreen(
             }
             item {
                 Button(
-                    onClick = { onOpenOnline(if (italian) "it" else "en") },
+                    onClick = onOpenOnline,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF1B776B),
