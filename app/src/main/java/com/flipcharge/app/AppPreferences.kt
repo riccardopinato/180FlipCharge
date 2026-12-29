@@ -86,8 +86,16 @@ class AppPreferences(context: Context) {
     }
 
     fun updateChargingState(charging: Boolean) {
-        val editor = prefs.edit().putBoolean(KEY_CHARGING_NOW, charging)
-        if (!charging) editor.putBoolean(KEY_CHARGING_SUPPRESSED, false)
+        applyChargingObservation(
+            if (charging) ChargingObservation.CONNECTED else ChargingObservation.DISCONNECTED,
+        )
+    }
+
+    internal fun applyChargingObservation(observation: ChargingObservation) {
+        // Missing battery information must not be interpreted as a verified unplug.
+        // Fail closed on activation but preserve the user's suppression until unplugged.
+        val editor = prefs.edit().putBoolean(KEY_CHARGING_NOW, observation.chargingNow)
+        if (observation.clearsSuppression) editor.putBoolean(KEY_CHARGING_SUPPRESSED, false)
         editor.apply()
     }
 
