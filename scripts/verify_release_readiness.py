@@ -34,8 +34,8 @@ while True:
     gradle_active = without_block_comments
 gradle_active = re.sub(r"//[^\n]*", "", gradle_active)
 require("/*" not in gradle_active and re.search(r"(?m)^\s*bundle\s*\{\s*language\s*\{\s*enableSplit\s*=\s*false\s*\}\s*\}", gradle_active) is not None, "Language splits must be disabled for the offline in-app picker")
-require("versionCode = 14" in gradle and 'versionName = "0.8.4"' in gradle, "Version mismatch")
-require("0.8.4" in readme and "versionCode 14" in readme, "README stale version")
+require("versionCode = 15" in gradle and 'versionName = "0.8.4"' in gradle, "Version mismatch")
+require("0.8.4" in readme and "versionCode 15" in readme, "README stale version")
 require("Rotate-180-v0.8.4-internal.apk" in signed and "Rotate-180-v0.8.4-internal.aab" in signed, "Release artifact labels stale")
 require('jarsigner -verify "$AAB"' in signed and 'keytool -printcert -jarfile "$AAB"' in signed, "Independent AAB signature check missing")
 require('if [ "$AAB_CERT" != "$EXPECTED" ]' in signed and 'aab_certificate_sha256=' in signed, "AAB signer evidence missing")
