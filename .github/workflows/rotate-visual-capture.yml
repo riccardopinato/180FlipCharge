@@ -1,0 +1,145 @@
+name: Rotate 180° — screenshot-only emulator evidence
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/rotate-visual-capture.yml'
+      - '.github/scripts/capture-rotate-screenshots.py'
+  workflow_dispatch:
+    inputs:
+      expected_source_sha:
+        description: 'Exact full SHA of main to capture'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rotate-visual-capture-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+      BASE_SOURCE: ${{ github.event.pull_request.base.sha }}
+      REQUESTED_SOURCE: ${{ inputs.expected_source_sha }}
+      HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fail closed on repository, actor, exact SHA and PR scope
+        shell: bash
+        env:
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = riccardopinato/180FlipCharge
+          test "$GITHUB_ACTOR" = riccardopinato
+          test "$TRIGGERING_ACTOR" = riccardopinato
+          [[ "$EXPECTED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            test "$HEAD_REPOSITORY" = "$GITHUB_REPOSITORY"
+            [[ "$BASE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+            python3 - "$BASE_SOURCE" "$EXPECTED_SOURCE" <<'PY'
+          import subprocess, sys
+          changed = set(subprocess.check_output(
+              ["git", "diff", "--no-renames", "--name-only", "-z", sys.argv[1], sys.argv[2]]
+          ).split(b"\0")) - {b""}
+          allowed = {b".github/workflows/rotate-visual-capture.yml",
+                     b".github/scripts/capture-rotate-screenshots.py"}
+          assert changed and changed <= allowed, "Screenshot bootstrap PR must contain only capture workflow/script"
+          PY
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$GITHUB_REF" = refs/heads/main
+            test "$REQUESTED_SOURCE" = "$EXPECTED_SOURCE"
+          else
+            exit 1
+          fi
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD FACTORY_PRIVATE_DELIVERY_TOKEN; do
+            test -z "${!name:-}"
+          done
+          printf 'ROTATE_PNG_OUTPUT=%s\nROTATE_APK_PATH=%s\n' \
+            "$RUNNER_TEMP/rotate-visual-capture" "$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+
+      - name: Validate screenshot evidence helper
+        run: python3 .github/scripts/capture-rotate-screenshots.py --self-test
+
+      - name: Set up Java 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Reuse Gradle toolchain (read-only cache)
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.3.1'
+          cache-read-only: true
+
+      - name: Ensure Android SDK 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -perm -u+x | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          if [[ ! -d "$ANDROID_HOME/platforms/android-36" || ! -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ]]; then
+            yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" >/dev/null || true
+          fi
+          test -d "$ANDROID_HOME/platforms/android-36"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
+
+      - name: Build exact-source ephemeral debug APK (no release signing)
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          test -s "$ROTATE_APK_PATH"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$ROTATE_APK_PATH"
+
+      - name: Enable KVM using proven Omni runner setup
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capture actual Rotate native screens
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          disk-size: 2048M
+          disable-animations: true
+          script: python3 "$GITHUB_WORKSPACE/.github/scripts/capture-rotate-screenshots.py"
+
+      - name: Publish only validated synthetic screenshots and provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Rotate180-screenshots-${{ env.EXPECTED_SOURCE }}
+          path: |
+            ${{ runner.temp }}/rotate-visual-capture/01-home-permission.png
+            ${{ runner.temp }}/rotate-visual-capture/02-home-ready.png
+            ${{ runner.temp }}/rotate-visual-capture/03-settings.png
+            ${{ runner.temp }}/rotate-visual-capture/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Summarize evidence scope
+        run: |
+          echo "Captured genuine native emulator PNGs for $EXPECTED_SOURCE." >> "$GITHUB_STEP_SUMMARY"
+          echo "Synthetic fresh profile; no APK/AAB uploaded; visual review and physical/Store acceptance remain NOT_VERIFIED." >> "$GITHUB_STEP_SUMMARY"
