@@ -69,8 +69,9 @@ jobs:
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD FACTORY_PRIVATE_DELIVERY_TOKEN; do
             test -z "${!name:-}"
           done
-          printf 'ROTATE_PNG_OUTPUT=%s\nROTATE_APK_PATH=%s\n' \
-            "$RUNNER_TEMP/rotate-visual-capture" "$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+          printf 'ROTATE_PNG_OUTPUT=%s\nROTATE_APK_PATH=%s\nROTATE_SIGNING_REPORT=%s\nROTATE_DEBUG_RECEIPT=%s\n' \
+            "$RUNNER_TEMP/rotate-visual-capture" "$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" \
+            "$RUNNER_TEMP/rotate-debug-signing-report.txt" "$RUNNER_TEMP/rotate-debug-receipt.json" >> "$GITHUB_ENV"
 
       - name: Validate screenshot evidence helper
         run: python3 .github/scripts/capture-rotate-screenshots.py --self-test
@@ -103,11 +104,16 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
 
-      - name: Build exact-source ephemeral debug APK (no release signing)
+      - name: Build exact-source ephemeral debug APK and verify its debug receipt
+        shell: bash
         run: |
-          gradle --no-daemon :app:assembleDebug
+          set -euo pipefail
+          gradle --no-daemon --console=plain :app:assembleDebug :app:signingReport > "$ROTATE_SIGNING_REPORT" 2>&1
+          echo "Ephemeral debug build and signing report completed."
           test -s "$ROTATE_APK_PATH"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$ROTATE_APK_PATH"
+          # Bind the actual AGP debug Store and certificate while still in the
+          # same build environment, before the emulator action changes paths.
+          python3 .github/scripts/capture-rotate-screenshots.py --verify-debug-build
 
       - name: Enable KVM using proven Omni runner setup
         shell: bash

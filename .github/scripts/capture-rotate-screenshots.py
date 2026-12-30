@@ -191,6 +191,56 @@ def signer_fingerprint(output):
     return fingerprints[0].lower()
 
 
+def debug_store_from_report(report):
+    blocks = re.split(r"(?m)^\s*Variant:\s*", report)
+    debug_blocks = [block for block in blocks[1:] if block.splitlines() and block.splitlines()[0].strip() == "debug"]
+    if len(debug_blocks) != 1:
+        raise RuntimeError("AGP report does not identify exactly one debug variant")
+    debug = debug_blocks[0]
+
+    def field(name):
+        values = re.findall(rf"(?m)^\s*{re.escape(name)}:\s*([^\r\n]+)$", debug)
+        if len(values) != 1:
+            raise RuntimeError(f"AGP debug report has missing/ambiguous {name}")
+        return values[0].strip()
+
+    if field("Config").lower() != "debug":
+        raise RuntimeError("AGP build is not using the debug signing config")
+    store = Path(field("Store"))
+    alias = field("Alias")
+    fingerprint = field("SHA-256").replace(":", "").lower()
+    if not store.is_absolute() or store.name != "debug.keystore" or alias.lower() != "androiddebugkey":
+        raise RuntimeError("AGP debug store/alias does not match the default debug identity")
+    if not re.fullmatch(r"[a-f0-9]{64}", fingerprint):
+        raise RuntimeError("AGP debug certificate fingerprint malformed")
+    return store, alias, fingerprint
+
+
+def verify_debug_build():
+    source = run("git", "rev-parse", "HEAD").decode().strip()
+    if source != os.environ["EXPECTED_SOURCE"]:
+        raise RuntimeError("Source changed before debug receipt")
+    apk = Path(os.environ["ROTATE_APK_PATH"])
+    report = Path(os.environ["ROTATE_SIGNING_REPORT"])
+    if not apk.is_file() or apk.suffix != ".apk" or not report.is_file():
+        raise RuntimeError("Missing APK or AGP signing report")
+    store, alias, reported_fingerprint = debug_store_from_report(report.read_text(encoding="utf-8"))
+    if not store.is_file():
+        raise RuntimeError("AGP-reported disposable debug keystore unavailable during build")
+    apksigner = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.0.0/apksigner"
+    signer = signer_fingerprint(run(str(apksigner), "verify", "--print-certs", str(apk)).decode())
+    debug_certificate = run("keytool", "-exportcert", "-keystore", str(store),
+                            "-alias", alias, "-storepass", "android")
+    if hashlib.sha256(debug_certificate).hexdigest() != signer or reported_fingerprint != signer:
+        raise RuntimeError("Exact APK signer, AGP report and disposable debug certificate do not agree")
+    receipt = {"source_sha": source, "apk_sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+               "variant": "debug", "debug_certificate_sha256": signer}
+    # This file contains only digests, no path, password, key or certificate.
+    # It remains on the same runner, not in the screenshot artifact.
+    Path(os.environ["ROTATE_DEBUG_RECEIPT"]).write_text(json.dumps(receipt), encoding="utf-8")
+    print("PASS: exact debug APK signer matches AGP debug report and disposable debug certificate")
+
+
 def installed_version(output):
     codes = set(re.findall(r"^\s*versionCode=(\d+)\b", output, re.M))
     names = set(re.findall(r"^\s*versionName=([^\r\n]+)", output, re.M))
@@ -201,6 +251,16 @@ def installed_version(output):
 
 def self_test():
     assert signer_fingerprint("Signer #1 certificate SHA-256 digest: " + "a" * 64) == "a" * 64
+    report = "Variant: debug\nConfig: debug\nStore: /tmp/fixture/debug.keystore\nAlias: AndroidDebugKey\nSHA-256: " + ":".join(["AA"] * 32) + "\n----------\nVariant: release\nConfig: null\nStore: null\n"
+    store, alias, fingerprint = debug_store_from_report(report)
+    assert store == Path("/tmp/fixture/debug.keystore") and alias == "AndroidDebugKey" and fingerprint == "a" * 64
+    for bad in (report.replace("Config: debug", "Config: release"), report.replace("debug.keystore", "production.keystore"), report + report):
+        try:
+            debug_store_from_report(bad)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Unexpected signing report incorrectly accepted")
     assert installed_version("    versionCode=14 minSdk=26 targetSdk=36\n    versionName=0.8.4") == ("14", "0.8.4")
     xml = ET.fromstring(
         '<hierarchy><node package="com.flipcharge.app" text="Settings" bounds="[10,20][50,80]"/>'
@@ -254,18 +314,15 @@ def main():
     match = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging, re.M)
     if not match or match.group(1) != PACKAGE:
         raise RuntimeError("Unexpected APK package identity")
-    # Verify the exact APK, and compare its only certificate to the
-    # disposable Gradle debug key (never a production/upload signer).
+    # Re-verify the actual APK after the emulator action starts. Its signer
+    # and hash must match the preceding exact-source AGP/debug-key receipt;
+    # do not guess a keystore location from the emulator's environment.
     apksigner = aapt.with_name("apksigner")
     signer = signer_fingerprint(run(str(apksigner), "verify", "--print-certs", str(apk)).decode())
-    debug_home = Path(os.environ.get("ANDROID_USER_HOME", str(Path.home() / ".android")))
-    debug_key = debug_home / "debug.keystore"
-    if not debug_key.is_file():
-        raise RuntimeError("Disposable default debug keystore was not found")
-    debug_certificate = run("keytool", "-exportcert", "-keystore", str(debug_key),
-                            "-alias", "androiddebugkey", "-storepass", "android")
-    if hashlib.sha256(debug_certificate).hexdigest() != signer:
-        raise RuntimeError("APK is not signed with the disposable runner's default debug certificate")
+    receipt = json.loads(Path(os.environ["ROTATE_DEBUG_RECEIPT"]).read_text(encoding="utf-8"))
+    if receipt != {"source_sha": source, "apk_sha256": apk_hash,
+                   "variant": "debug", "debug_certificate_sha256": signer}:
+        raise RuntimeError("APK changed after its exact-source debug signing verification")
 
     # This job only operates on an isolated freshly booted emulator. Never
     # capture or clear a preexisting app, a connected physical phone or account.
@@ -361,7 +418,9 @@ def main():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         self_test()
+    elif sys.argv[1:] == ["--verify-debug-build"]:
+        verify_debug_build()
     elif not sys.argv[1:]:
         main()
     else:
-        raise SystemExit("usage: capture-rotate-screenshots.py [--self-test]")
+        raise SystemExit("usage: capture-rotate-screenshots.py [--self-test|--verify-debug-build]")
