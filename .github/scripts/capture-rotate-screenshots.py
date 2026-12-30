@@ -101,9 +101,13 @@ def require_foreground(activity):
         shell("dumpsys", "activity", "activities"),
         r"(?:m)?topResumedActivity", r"mResumedActivity")
     focused = foreground_component(
-        shell("dumpsys", "window", "windows"), r"mCurrentFocus")
+        # Android stores mCurrentFocus on DisplayContent, not its window list.
+        shell("dumpsys", "window", "displays"), r"mCurrentFocus")
     if resumed != expected or focused != expected:
-        raise RuntimeError(f"Expected {activity} as top-resumed and focused app Activity")
+        # Only known booleans in public CI; never dump screen or package data.
+        raise RuntimeError(f"Foreground guard {activity}: resumed_match={resumed == expected}, "
+                           f"focused_match={focused == expected}, "
+                           f"resumed_marker={resumed is not None}, focus_marker={focused is not None}")
 
 
 def fresh_visible(labels, activity):
@@ -114,21 +118,27 @@ def fresh_visible(labels, activity):
     shell("uiautomator", "dump", REMOTE_WINDOW_XML, timeout=15)
     raw = adb("exec-out", "cat", REMOTE_WINDOW_XML, timeout=10)
     root = ET.fromstring(raw)
-    if root.tag != "hierarchy" or not all(matching_nodes(root, label) for label in labels):
-        raise RuntimeError(f"Native app accessibility labels not confirmed: {labels!r}")
+    missing = tuple(label for label in labels if not matching_nodes(root, label))
+    if root.tag != "hierarchy" or missing:
+        # Only known contract labels, not arbitrary XML or UI text.
+        raise RuntimeError(f"Accessibility guard: hierarchy={root.tag == 'hierarchy'}, missing={missing!r}")
     require_foreground(activity)
     return root
 
 
 def wait_visible(labels, activity):
     deadline = time.monotonic() + 90
+    last_failure = "no attempt"
     while time.monotonic() < deadline:
         try:
             # XML remains in host memory only; never uploaded or logged.
             return fresh_visible(labels, activity)
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError, RuntimeError):
-            time.sleep(1)
-    raise RuntimeError(f"Native app Activity and accessibility labels not confirmed: {activity}, {labels!r}")
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError) as error:
+            last_failure = type(error).__name__
+        except RuntimeError as error:
+            last_failure = str(error)
+        time.sleep(1)
+    raise RuntimeError(f"Native app Activity and labels not confirmed: {activity}; last guard: {last_failure}")
 
 
 def png_info(data, size=DEVICE_SIZE):
@@ -281,6 +291,13 @@ def self_test():
     assert foreground_component(resumed + "\n" + resumed.replace("MainActivity", "SettingsActivity"),
                                 r"(?:m)?topResumedActivity") is None
     assert foreground_component("history: " + resumed, r"(?:m)?topResumedActivity") is None
+    # Android 15 per-display focus is emitted in the displays dump; the
+    # ordinary window-list dump can omit it entirely. Retain strict exact
+    # component and no-history behavior.
+    display_dump = "WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)\n  Display: mDisplayId=0\n    " + focus
+    assert foreground_component(display_dump, r"mCurrentFocus") == main
+    assert foreground_component("WINDOW MANAGER WINDOWS (dumpsys window windows)\n  Window #0: " + focus, r"mCurrentFocus") is None
+    assert foreground_component(display_dump + "\n  mCurrentFocus=null", r"mCurrentFocus") is None
 
     def chunk(kind, payload):
         return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
