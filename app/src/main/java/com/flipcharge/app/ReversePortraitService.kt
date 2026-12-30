@@ -74,7 +74,7 @@ class ReversePortraitService : Service() {
                     orientationEngine.stop()
                     stopAppMonitor()
                     suppressedByExcludedApp = false
-                    healthStore.write(RuntimeHealth.SUSPENDED_SCREEN_OFF)
+                    writeHealthAndRefreshNotification(healthStore.read().afterScreenOff())
                 }
             }
         }
@@ -100,7 +100,9 @@ class ReversePortraitService : Service() {
                     // after the owner re-grants it; don't retry a known denial.
                     applyCurrentState()
                 } else {
-                    healthStore.write(if (attached) RuntimeHealth.ACTIVE_AUTO else RuntimeHealth.OVERLAY_ERROR)
+                    writeHealthAndRefreshNotification(
+                        if (attached) RuntimeHealth.ACTIVE_AUTO else RuntimeHealth.OVERLAY_ERROR,
+                    )
                 }
                 attached
             } else false
@@ -157,7 +159,7 @@ class ReversePortraitService : Service() {
             suppressedByExcludedApp = false
             removeOverlay()
             healthStore.write(RuntimeHealth.MISSING_OVERLAY_PERMISSION)
-            updateNotification(state)
+            updateNotification()
             RotationController.notifyStateChanged(this)
             return
         }
@@ -168,7 +170,7 @@ class ReversePortraitService : Service() {
             orientationEngine.stop()
             removeOverlay()
             healthStore.write(RuntimeHealth.SUSPENDED_APP_EXCEPTION)
-            updateNotification(state)
+            updateNotification()
             RotationController.notifyStateChanged(this)
             return
         }
@@ -226,7 +228,7 @@ class ReversePortraitService : Service() {
             }
         }
 
-        updateNotification(state)
+        updateNotification()
         RotationController.notifyStateChanged(this)
     }
 
@@ -367,7 +369,7 @@ class ReversePortraitService : Service() {
                 orientationEngine.stop()
                 removeOverlay()
                 healthStore.write(RuntimeHealth.SUSPENDED_APP_EXCEPTION)
-                updateNotification(prefs.readState())
+                updateNotification()
                 RotationController.notifyStateChanged(this)
             } else {
                 applyCurrentState()
@@ -383,7 +385,7 @@ class ReversePortraitService : Service() {
     private fun startForegroundInternal() {
         if (foregroundStarted) return
 
-        val notification = buildNotification(prefs.readState())
+        val notification = buildNotification()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
@@ -399,12 +401,25 @@ class ReversePortraitService : Service() {
         foregroundStarted = true
     }
 
-    private fun updateNotification(state: FlipState) {
+    private fun updateNotification() {
         getSystemService(NotificationManager::class.java)
-            .notify(NOTIFICATION_ID, buildNotification(state))
+            .notify(NOTIFICATION_ID, buildNotification())
     }
 
-    private fun buildNotification(state: FlipState): Notification {
+    // Sensor/screen events can change observed health without applyCurrentState().
+    // Avoid re-posting the notification on repeated stable sensor samples.
+    private fun writeHealthAndRefreshNotification(status: RuntimeHealth) {
+        if (healthStore.read() == status) return
+        healthStore.write(status)
+        // Notification delivery is best effort; the observed health remains authoritative.
+        try {
+            updateNotification()
+        } catch (_: RuntimeException) {
+            // A transient platform notification failure must not stop orientation control.
+        }
+    }
+
+    private fun buildNotification(): Notification {
         val openPending = PendingIntent.getActivity(
             this,
             0,
@@ -421,19 +436,7 @@ class ReversePortraitService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val text = when (state.source) {
-            ActivationSource.MANUAL ->
-                AppStrings.get(this, R.string.notification_manual_active)
-
-            ActivationSource.CHARGING ->
-                AppStrings.get(this, R.string.notification_charging_active)
-
-            ActivationSource.PERMANENT_AUTO ->
-                AppStrings.get(this, R.string.notification_permanent_auto)
-
-            ActivationSource.NONE ->
-                AppStrings.get(this, R.string.notification_waiting_charge)
-        }
+        val text = AppStrings.get(this, healthStore.read().notificationTextRes())
 
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_rotate_180)
