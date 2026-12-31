@@ -106,12 +106,12 @@ private data class PolicyCopy(
 private fun policyCopy(italian: Boolean): PolicyCopy = if (italian) {
     PolicyCopy(
         title = "Informativa sulla privacy",
-        updated = "Aggiornamento: 12 novembre 2026 · com.flipcharge.app",
+        updated = "Informativa offline · com.flipcharge.app",
         intro = "Rotate 180° è un'utilità di rotazione dello schermo che funziona localmente sul dispositivo. Non richiede la creazione di un account.",
         sections = listOf(
             PolicySection("1. Titolare e contatti", listOf(
-                "Progetto e pubblicatore indicato per questa applicazione: riccardopinato (repository App Factory). Per domande e richieste relative alla privacy è disponibile il canale di contatto del progetto su GitHub. Per inviare una richiesta potrebbe essere necessario un account GitHub.",
-                "Prima della distribuzione sul Play Store, il nome del titolare e il contatto dovranno essere allineati al profilo sviluppatore effettivo."
+                "Titolare: Riccardo Pinato. Per assistenza e richieste relative alla privacy: riccardo121296@gmail.com.",
+                "Il canale GitHub del progetto è un recapito di supporto separato e può richiedere un account GitHub."
             )),
             PolicySection("2. Informazioni utilizzate sul dispositivo", listOf(
                 "• Preferenze di rotazione: attivazione manuale, modalità Auto 180°, ricarica e lingua scelta.",
@@ -142,18 +142,18 @@ private fun policyCopy(italian: Boolean): PolicyCopy = if (italian) {
             ))
         ),
         online = "Apri la versione online",
-        contact = "Contatti privacy",
+        contact = "Supporto progetto su GitHub",
         note = "Disponibile offline. La versione pubblica online resta consultabile separatamente.",
     )
 } else {
     PolicyCopy(
         title = "Privacy Policy",
-        updated = "Last updated: November 12, 2026 · com.flipcharge.app",
+        updated = "Offline privacy notice · com.flipcharge.app",
         intro = "Rotate 180° is an on-device screen-orientation utility. It does not require account creation.",
         sections = listOf(
-            PolicySection("1. Publisher and contact", listOf(
-                "Project and developer identifier: riccardopinato (App Factory repository). For privacy questions or requests, use the project contact channel on GitHub. Submitting a request may require a GitHub account.",
-                "Before Google Play distribution, the controller identity and contact will be aligned with the actual developer profile."
+            PolicySection("1. Controller and contact", listOf(
+                "Controller: Riccardo Pinato. For support and privacy requests: riccardo121296@gmail.com.",
+                "The project's GitHub channel is a separate support route and may require a GitHub account."
             )),
             PolicySection("2. Information accessed on your device", listOf(
                 "• Rotation settings: manual toggle, Auto 180°, charger automation and selected language.",
@@ -184,7 +184,7 @@ private fun policyCopy(italian: Boolean): PolicyCopy = if (italian) {
             ))
         ),
         online = "Open public online policy",
-        contact = "Privacy contact",
+        contact = "Project support on GitHub",
         note = "Available offline. The public online policy remains separately accessible.",
     )
 }
